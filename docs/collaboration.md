@@ -12,12 +12,25 @@
 
 本地实施和验证由 Codex 完成。用户明确把验收交给网页 Chat 时，先完成本地验证，再集中送验一次。同一份稿由获交办的一端产出，另一端负责准备材料和核对。
 
+绿色是本机 Codex，蓝色是网页 Chat，橙色是 MCP。
+
 ```mermaid
+---
+config:
+  sequence:
+    mirrorActors: false
+---
 sequenceDiagram
     accTitle: 本地 Codex 通过短交接委托网页 Chat 评审
-    participant Codex as 本地 Codex 和 Skill
-    participant Chat as 网页 Chat
-    participant Read as 项目只读 MCP
+    box rgba(35,163,110,0.24) 本机发起
+        participant Codex as 本地 Codex 和 Skill
+    end
+    box rgba(56,139,253,0.24) 网页评审
+        participant Chat as 网页 Chat
+    end
+    box rgba(219,125,38,0.24) 只读取证
+        participant Read as 项目只读 MCP
+    end
     Codex->>Codex: 核对授权，固定快照
     Codex->>Chat: 原话、范围、版本、问题
     Chat->>Read: 定位源码和差异

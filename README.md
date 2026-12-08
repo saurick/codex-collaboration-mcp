@@ -2,7 +2,7 @@
 
 在普通网页 Chat 里启动一轮本机 Codex 隔离测试，按进度游标查看新增状态，完成后取回经核对的结果。测试任务固定为读取三项随机生成的数量并求和。
 
-[运行一轮](#quick-start) · [查看调用时序](#lab-sequence) · [交接、压缩与核验](#handoff-checks) · [核对测试结果](#verification)
+[运行一轮](#quick-start) · [网页 Chat 启动本机时序](#lab-sequence) · [本地 Codex 委托网页时序](docs/collaboration.md#codex-led-review) · [交接、压缩与核验](#handoff-checks) · [核对测试结果](#verification)
 
 | 你要做什么 | 从哪里发起 |
 | --- | --- |
@@ -59,12 +59,25 @@
 
 普通 Chat 通过选中的应用调用工具。OpenAI 托管隧道把请求交给本机 `tunnel-client`，后者用 stdio 访问这个 MCP 服务。
 
+蓝色是网页 Chat，橙色是 MCP，绿色是本机 Codex。
+
 ```mermaid
+---
+config:
+  sequence:
+    mirrorActors: false
+---
 sequenceDiagram
     accTitle: 网页 Chat 启动并核对一轮本机 Codex 测试
-    participant Chat as 网页 Chat
-    participant MCP as 本机协作 MCP
-    participant Codex as Codex App Server
+    box rgba(56,139,253,0.24) 网页发起
+        participant Chat as 网页 Chat
+    end
+    box rgba(219,125,38,0.24) 工具转发
+        participant MCP as 本机协作 MCP
+    end
+    box rgba(35,163,110,0.24) 本机执行
+        participant Codex as Codex App Server
+    end
     Chat->>MCP: start_codex_lab
     MCP->>Codex: 校验权限，启动一轮
     MCP-->>Chat: 状态和 cursor

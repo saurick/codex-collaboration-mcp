@@ -7,18 +7,18 @@
 ## 从网页 Chat 到本机 Codex
 
 ```mermaid
-flowchart LR
-    chat[普通网页 Chat] <-->|启动 · 进度 · 结果| tunnel["Secure MCP Tunnel<br/>tunnel-client"]
+flowchart TB
+    accTitle: 网页 Chat 如何启动本机 Codex 并取回结果
+    chat[普通网页 Chat] <-->|启动 · 进度 · 结果| tunnel["专用 Secure MCP Tunnel<br/>tunnel-client"]
     tunnel <-->|MCP stdio| mcp[本机 MCP]
-    mcp <-->|原生会话与事件| codex[Codex App Server]
-    codex -->|只读| fixture[合成测试数据]
-    mcp -->|对账后保存| receipt[本机回执]
+    mcp <-->|原生会话与事件| codex["Codex App Server<br/>只读合成测试数据"]
+    mcp -->|对账后保存| receipt["本机回执<br/>receipt.json"]
     classDef web fill:#E8F1FF,stroke:#5079AF,color:#17365E
     classDef local fill:#E6F4ED,stroke:#468267,color:#164533
     classDef data fill:#FFF2DB,stroke:#A46F29,color:#593C16
     class chat,tunnel web
     class mcp,codex local
-    class fixture,receipt data
+    class receipt data
 ```
 
 <a id="quick-start"></a>

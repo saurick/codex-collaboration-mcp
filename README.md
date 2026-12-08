@@ -1,25 +1,13 @@
 # Codex Collaboration MCP
 
-在普通网页 Chat 里启动一轮本机 Codex 隔离测试，查看真实进度，取回经本机核对的结果。测试任务是读取三条随机生成的数量并求和。
+在普通网页 Chat 里启动一轮本机 Codex 隔离测试，按进度游标查看新增状态，完成后取回经核对的结果。测试任务固定为读取三项随机生成的数量并求和。
 
-[运行一轮](#quick-start) · [查看三个工具](#mcp-tools) · [核对结果](#verification) · [了解隔离范围](#scope)
+[运行一轮](#quick-start) · [查看调用时序](#lab-sequence) · [核对结果](#verification) · [协作与省 token](docs/collaboration.md)
 
-## 从网页 Chat 到本机 Codex
-
-```mermaid
-flowchart TB
-    accTitle: 网页 Chat 如何启动本机 Codex 并取回结果
-    chat[普通网页 Chat] <-->|启动 · 进度 · 结果| tunnel["专用 Secure MCP Tunnel<br/>tunnel-client"]
-    tunnel <-->|MCP stdio| mcp[本机 MCP]
-    mcp <-->|原生会话与事件| codex["Codex App Server<br/>只读合成测试数据"]
-    mcp -->|对账后保存| receipt["本机回执<br/>receipt.json"]
-    classDef web fill:#E8F1FF,stroke:#5079AF,color:#17365E
-    classDef local fill:#E6F4ED,stroke:#468267,color:#164533
-    classDef data fill:#FFF2DB,stroke:#A46F29,color:#593C16
-    class chat,tunnel web
-    class mcp,codex local
-    class receipt data
-```
+| 你要做什么 | 从哪里发起 |
+| --- | --- |
+| 验证网页 Chat 能否启动本机 Codex 并取回结果 | 网页 Chat 选中接入本仓库的自定义 MCP 应用。应用通过隧道调用启动、进度和结果工具。 |
+| 请网页 Chat 看代码、讨论或验收 | 本地 Codex 用项目 Skill 组织短交接。网页 Chat 按需调用该项目的只读 MCP 查证。[看评审时序和交接示例](docs/collaboration.md#codex-led-review) |
 
 <a id="quick-start"></a>
 
@@ -53,6 +41,32 @@ flowchart TB
 
    > 启动一轮本机 Codex 隔离测试，按游标查看进度。完成后读取核对过的结果，把状态、会话 ID 和合计告诉我。
 
+<a id="lab-sequence"></a>
+
+## 从网页 Chat 到本机 Codex
+
+普通 Chat 通过选中的应用调用工具。OpenAI 托管隧道把请求交给本机 `tunnel-client`，后者用 stdio 访问这个 MCP 服务。
+
+```mermaid
+sequenceDiagram
+    accTitle: 网页 Chat 启动并核对一轮本机 Codex 测试
+    participant Chat as 网页 Chat
+    participant MCP as 本机协作 MCP
+    participant Codex as Codex App Server
+    Chat->>MCP: start_codex_lab
+    MCP->>Codex: 校验权限，启动一轮
+    MCP-->>Chat: 状态和 cursor
+    loop 查进度至终态或待核状态
+        Codex-->>MCP: 原生阶段和回合结果
+        Chat->>MCP: observe_codex_lab(cursor)
+        MCP-->>Chat: 新增阶段和新 cursor
+    end
+    opt 已核对完成
+        Chat->>MCP: read_codex_lab_result
+        MCP-->>Chat: 已验证结果
+    end
+```
+
 <a id="mcp-tools"></a>
 
 ## 三个 MCP 工具
@@ -60,10 +74,12 @@ flowchart TB
 | 工具 | 使用时机 | 返回内容 |
 | --- | --- | --- |
 | `start_codex_lab` | 用户交办后启动一轮 | 状态、进度游标和已取得的原生会话标识。重复调用读取同一轮。 |
-| `observe_codex_lab` | 等待原生会话与回合推进 | 首次省略 `cursor` 读取完整进度，之后用上次返回的 `cursor` 续读。追平后可用 `waitSeconds` 等待最多 12 秒。 |
+| `observe_codex_lab` | 等待原生会话与回合推进 | 用上次返回的 `cursor` 续读新增进度。需要完整历史时省略 `cursor`。追平且仍在运行时，可用 `waitSeconds` 等待最多 12 秒。 |
 | `read_codex_lab_result` | 读取本轮状态，在 `completed` 后取回已验证数据 | 状态、会话与回合标识，以及验证通过时的 `result`。 |
 
 `events: []` 表示本次读取期间没有新增阶段。遇到 `CURSOR_MISMATCH` 时，省略游标重新读取完整进度。遇到 `unknown` 时，先在本机核对原生会话和回执。启动位会保留，用新测试目录才能开启另一轮。
+
+启动工具使用固定任务，进度只回传阶段，完成后取一次结果。网页 Chat 开场只需发出本轮委托。代码评审如何限定版本、按需取证和续问，见[协作与上下文指南](docs/collaboration.md#context-budget)。
 
 <a id="verification"></a>
 

@@ -2,12 +2,24 @@
 
 在普通网页 Chat 里启动一轮本机 Codex 隔离测试，按进度游标查看新增状态，完成后取回经核对的结果。测试任务固定为读取三项随机生成的数量并求和。
 
-[运行一轮](#quick-start) · [查看调用时序](#lab-sequence) · [核对结果](#verification) · [协作、材料传输与省 token](docs/collaboration.md)
+[运行一轮](#quick-start) · [查看调用时序](#lab-sequence) · [交接、压缩与核验](#handoff-checks) · [核对测试结果](#verification)
 
 | 你要做什么 | 从哪里发起 |
 | --- | --- |
 | 验证网页 Chat 能否启动本机 Codex 并取回结果 | 网页 Chat 选中接入本仓库的自定义 MCP 应用。应用通过隧道调用启动、进度和结果工具。 |
 | 请网页 Chat 看代码、讨论或验收 | 本地 Codex 用项目 Skill 组织短交接。网页 Chat 按需调用该项目的只读 MCP 查证。[看评审时序和交接示例](docs/collaboration.md#codex-led-review) |
+
+<a id="handoff-checks"></a>
+
+## 交接、压缩与核验
+
+在项目评审里，Codex 发本轮原话、范围、版本和验收标准。网页 Chat 按需通过项目只读 MCP 取源码与差异，回传结论、证据位置和待核项。出稿时带同一份原稿的链接与 SHA-256。本仓库的隔离测试插件则交换工具参数、增量进度和经核对的合成结果。
+
+- **减少上下文。** 历史只带影响本轮的决定，续问只补新增内容。截图按任务选预览或原像素局部。需要整页 4K 保真时将原尺寸 PNG 打成 ZIP，保留成员原字节。
+- **核对准确度。** 先对上快照、路径和行号，再核对附件哈希、像素和可见细节。关键结论回到同版本源码、实际页面或测试验收。
+- **断点续接。** 同一轮保留目标消息链接、输入版本和核验结果。送达不明时先查原消息或本机回执，再决定是否重发。
+
+[来回传什么](docs/collaboration.md#transfer-materials) · [压缩和省 token](docs/collaboration.md#context-budget) · [核验标准与短回执](docs/collaboration.md#verify-evidence)
 
 <a id="quick-start"></a>
 

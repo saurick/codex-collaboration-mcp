@@ -2,7 +2,7 @@
 
 在普通网页 Chat 里启动一轮本机 Codex 隔离测试，按进度游标查看新增状态，完成后取回经核对的结果。测试任务固定为读取三项随机生成的数量并求和。
 
-[运行一轮](#quick-start) · [查看调用时序](#lab-sequence) · [核对结果](#verification) · [协作与省 token](docs/collaboration.md)
+[运行一轮](#quick-start) · [查看调用时序](#lab-sequence) · [核对结果](#verification) · [协作、材料传输与省 token](docs/collaboration.md)
 
 | 你要做什么 | 从哪里发起 |
 | --- | --- |

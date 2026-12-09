@@ -50,13 +50,12 @@ mcp_cli="$mcp_install/node_modules/.bin/codex-collaboration-mcp"
 ```sh
 mcp_config=/absolute/path/to/repository.json
 "$mcp_cli" snapshot "$mcp_config"
-"$mcp_cli" serve "$mcp_config"
 ```
 
 `snapshot` 成功后打印 `snapshotId`、HEAD、差异及排除计数。内容一致时沿用现有快照 ID。`serve` 是 stdio MCP 服务，通常由客户端启动，标准输出承载协议消息。
 
 - **本地支持 stdio 的客户端**。将实际 CLI 绝对路径作为命令，传参 `serve /absolute/path/to/repository.json`。可多传一个快照 ID，让该服务进程固定到所选版本。
-- **普通网页 Chat**。在自己的账号或工作区通过 Secure MCP Tunnel 接入 stdio 服务。在隧道配置中用同一命令和参数，将依赖工具所在的 PATH 传给进程。连接后，把服务添加为自定义应用，在普通 Chat 的应用选择器选中。以 `repo_snapshot` 的 ID 和 HEAD 核对当前版本。[OpenAI Secure MCP Tunnel 接入指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#connect-from-chatgpt)
+- **普通网页 Chat**。在自己的账号或工作区通过 Secure MCP Tunnel 接入 stdio 服务。隧道使用同一命令和参数，进程的 PATH 应包含 Node.js、Git、`diff`、`rg` 和 `gitleaks`。在 ChatGPT 插件页添加自定义 MCP 服务器，连接方式选 Tunnel 并选择对应隧道。添加完成后，在普通 Chat 的应用选择器选中该插件，用 `repo_snapshot` 的 ID 和 HEAD 核对当前版本。[OpenAI Secure MCP Tunnel 接入指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#connect-from-chatgpt)
 
 要让一轮评审沿用同一份快照，使用 `snapshot` 返回的完整 ID。例如用下列命令提取本机回执里的 ID，再启动固定版服务。
 
@@ -66,7 +65,7 @@ mcp_snapshot_id=$(printf '%s\n' "$mcp_receipt" | node -e 'process.stdout.write(J
 "$mcp_cli" serve "$mcp_config" "$mcp_snapshot_id"
 ```
 
-通过客户端启动时，可将这一 ID 作为 `serve` 的第三个参数。
+通过客户端启动固定版时，在配置文件路径后追加完整 ID，参数数组为 `["serve", "/absolute/path/to/repository.json", "<完整 snapshotId>"]`。
 
 本地代码变化后，由操作者重新执行 `snapshot`。默认服务后续读取新启用版本。旧请求里的快照 ID 与已启用版本不符时返回版本不匹配。调整 `allowPaths` 时，先停掉旧服务，准备新快照，再启动服务载入新配置。
 

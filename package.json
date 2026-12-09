@@ -1,9 +1,27 @@
 {
   "name": "codex-collaboration-mcp",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22"},
-  "scripts": {"test": "node --test lab.test.mjs"},
-  "dependencies": {"@modelcontextprotocol/sdk": "1.32.2", "zod": "4.6.7"}
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "description": "Read repository source, staged and working diffs, and Git history through a scoped MCP snapshot.",
+  "bin": {
+    "codex-collaboration-mcp": "bin/codex-collaboration-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "docs/installation.md",
+    "docs/collaboration.md",
+    "npm-shrinkwrap.json"
+  ]
 }

@@ -1,8 +1,8 @@
 # Codex 与网页 Chat 怎样协作
 
-本地 Codex 和网页 Chat 各自处理自己的会话，有各自可用的工具。这是跨会话的多 Agent 协作。项目 Skill 规定如何分工和交接，MCP 提供可调用的工具。本仓库实现网页发起的[一轮隔离测试](../README.md#lab-sequence)。下文的 Codex 发起流程适用于已有本地 Skill 和项目只读 MCP 的代码协作。
+本地 Codex 和网页 Chat 各自处理自己的会话，有各自可用的工具。这是跨会话的多 Agent 协作。项目 Skill 规定如何分工和交接，MCP 提供可调用的工具。[安装和接入只读 MCP](installation.md)后，Chat 可从已选仓库按需核对源码、差异和提交历史。
 
-[Codex 发起评审](#codex-led-review) · [来回传什么](#transfer-materials) · [压缩和省 token](#context-budget) · [核对准确度](#verify-evidence) · [短交接示例](#handoff-example) · [Chat 用插件启动一轮](#chat-led-lab)
+[Codex 发起评审](#codex-led-review) · [来回传什么](#transfer-materials) · [压缩和省 token](#context-budget) · [核对准确度](#verify-evidence) · [短交接示例](#handoff-example)
 
 <a id="codex-led-review"></a>
 
@@ -51,9 +51,8 @@ sequenceDiagram
 | 方向 | 实际传递的内容 |
 | --- | --- |
 | Codex → 网页 Chat | 本轮用户原话、明确的任务与验收标准、必要的背景摘要、获准路径和版本。画面或文件直接影响判断时，附上对应链接、关键截图或获准文件。 |
-| 项目只读 MCP → 网页 Chat | 按工具与授权范围读取源码、测试、差异、提交历史、合并请求、CI 流水线或作业日志。回传证据片段及对应快照、提交 SHA、路径行号或作业链接。 |
+| 项目只读 MCP → 网页 Chat | 按工具与授权范围读取源码、测试、差异和提交历史。回传证据片段及对应快照、提交 SHA 和路径行号。 |
 | 网页 Chat → Codex | 实际答复、结论依据、证据位置、待核实项。交付文件时带同一份原稿的可读链接及 SHA-256，Codex 取回原件。 |
-| 网页 Chat ↔ 本仓库的隔离测试 MCP | 启动和读结果都传 `{}`。查进度可传 `cursor` 和 `waitSeconds`。按查询回传状态、阶段、原生会话标识或已核对的合成结果。App Server 收到固定提示，由本机 Codex 读取合成文件。 |
 
 网页消息与附件送到已核验的目标 Chat。隧道承载 MCP 的请求与响应，工具跨边界拿到的内容以接口参数和实际回传为准。[Secure MCP Tunnel 协议](https://github.com/openai/tunnel-client/blob/master/docs/protocol.md)
 
@@ -68,9 +67,8 @@ CI 作业日志通过该项目已接入的 CI 工具读取。排查涉及应用�
 | 历史聊天和网页记忆 | 每个任务使用专用 Chat。旧内容只选影响本轮的决策和来源，网页记忆只作线索。当前问题、版本与授权在当轮写明。 |
 | 整仓源码和整份 diff | 首次发范围和版本，Chat 通过只读 MCP 按需取相关路径、行段和差异。固定 `snapshotId` 的续评沿用原版本。 |
 | 同一任务的反复追问 | 追加新问题、新证据或候选版本变化，引用前面已核对的材料。版本变化时先核清受影响的旧结论。 |
-| 长进度和运行日志 | 隔离测试从启动回执接着传 `cursor`，只读新增阶段。回传 `events: []` 时复用游标继续等待。拿到已验证结果后收口。 |
 
-交接压缩的是重复背景和无关材料。本轮原话、版本、关键数字和验收标准按原值保留。一次合成回执实测中，完整进度返回 5 条事件、544 字节。状态未变化时，带 `cursor` 续读返回 0 条事件、62 字节。这两个数字是工具返回的 JSON 大小，模型的输入和输出 token 以实际 usage 为准。
+交接压缩的是重复背景和无关材料。本轮原话、版本、关键数字和验收标准按原值保留。实际 token 用量以客户端记录为准。
 
 ### 图片和文件怎么处理
 
@@ -116,11 +114,3 @@ ZIP 保留成员原字节，PNG 自身已有压缩，实际能缩多少看文件
 通过标准是失败后保留已填值，修正后可重试。
 如果需要补图，请写清页面和操作状态。缺少证据时，指出缺哪项以及要怎么核实。
 ```
-
-<a id="chat-led-lab"></a>
-
-## 网页 Chat 用插件启动一轮隔离测试
-
-在普通网页 Chat 的应用选择器选中接入本仓库的自定义应用，发出本轮委托。Chat 调用 `start_codex_lab`，MCP 在私有测试目录启动一轮 Codex。本机回合的协作输入只有固定提示与该目录的合成数据。具体权限和回执见[隔离范围](../README.md#scope)和[结果核对](../README.md#verification)。
-
-通过 `observe_codex_lab` 复用上次的 `cursor`。追平且运行中时，单次可等待最多 12 秒。游标失配时先读一次完整进度恢复坐标，再续读增量。收到 `completed` 后用 `read_codex_lab_result` 取回已核对的结果。遇到 `unknown` 时，先查同轮本机回执与实际会话。

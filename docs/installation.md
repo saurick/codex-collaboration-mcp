@@ -1,0 +1,90 @@
+# 安装与接入
+
+只读 MCP 把一个明确选中的 Git 仓库及获准路径整理成快照。每次查询返回快照版本，未提交差异分暂存区和工作区，提交历史锁定在快照基线 HEAD。快照由本机命令行准备。
+
+## 系统要求
+
+- macOS 或 Linux，Node.js 22 及以上，安装 npm。
+- 支持 `git check-attr --source` 的 Git。使用有提交的完整非裸工作区。
+- PATH 中可用的 `diff`、`rg`（ripgrep）、`gitleaks`（支持 `gitleaks dir`）。Git、扫描器和客户端都从自己信任的发行渠道安装。
+
+## 1. 安装 CLI
+
+在下载的源码仓库内运行以下命令。依赖由 `npm-shrinkwrap.json` 固定，`npm pack` 生成包含同一份锁文件的安装包。
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm pack --ignore-scripts
+shasum -a 256 codex-collaboration-mcp-1.0.0.tgz > codex-collaboration-mcp-1.0.0.tgz.sha256
+```
+
+分发时提供压缩包和校验文件。将两者放在同一目录，先校验，再安装到自己的目录。Linux 也可用 `sha256sum -c`。
+
+```sh
+shasum -a 256 -c codex-collaboration-mcp-1.0.0.tgz.sha256
+mcp_install="$HOME/.local/share/codex-repository-mcp"
+npm install --ignore-scripts --prefix "$mcp_install" ./codex-collaboration-mcp-1.0.0.tgz
+mcp_cli="$mcp_install/node_modules/.bin/codex-collaboration-mcp"
+"$mcp_cli" --help
+```
+
+也可从源码直接运行 `node bin/codex-collaboration-mcp.mjs`。压缩包适合分发 CLI，配置、连接凭据和快照由使用者自行准备。
+
+## 2. 配置一个仓库及可读范围
+
+在 checkout 外准备一个私有配置和专用状态目录。每个仓库使用自己的配置和状态。将以下绝对路径改成自己的路径，并保存为 `repository.json`。配置的权限用 `chmod 600 repository.json` 设置，状态目录用 `mkdir -m 700` 创建。
+
+```json
+{
+  "repositoryRoot": "/absolute/path/to/your-checkout",
+  "stateDirectory": "/absolute/path/to/private-repository-state",
+  "allowPaths": ["README.md", "src", "tests"]
+}
+```
+
+`allowPaths` 使用仓库相对的文件或目录，目录包含其子路径。选择确实允许客户端读取的内容。可读范围还受 `.gitattributes` 的 `export-ignore`、常见本机敏感路径及凭据扫描约束。
+
+## 3. 生成快照并接入客户端
+
+```sh
+mcp_config=/absolute/path/to/repository.json
+"$mcp_cli" snapshot "$mcp_config"
+"$mcp_cli" serve "$mcp_config"
+```
+
+`snapshot` 成功后打印 `snapshotId`、HEAD、差异及排除计数。内容一致时沿用现有快照 ID。`serve` 是 stdio MCP 服务，通常由客户端启动，标准输出承载协议消息。
+
+- **本地支持 stdio 的客户端**。将实际 CLI 绝对路径作为命令，传参 `serve /absolute/path/to/repository.json`。可多传一个快照 ID，让该服务进程固定到所选版本。
+- **普通网页 Chat**。在自己的账号或工作区通过 Secure MCP Tunnel 接入 stdio 服务。在隧道配置中用同一命令和参数，将依赖工具所在的 PATH 传给进程。连接后，把服务添加为自定义应用，在普通 Chat 的应用选择器选中。以 `repo_snapshot` 的 ID 和 HEAD 核对当前版本。[OpenAI Secure MCP Tunnel 接入指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels#connect-from-chatgpt)
+
+要让一轮评审沿用同一份快照，使用 `snapshot` 返回的完整 ID。例如用下列命令提取本机回执里的 ID，再启动固定版服务。
+
+```sh
+mcp_receipt=$("$mcp_cli" snapshot "$mcp_config")
+mcp_snapshot_id=$(printf '%s\n' "$mcp_receipt" | node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(0, "utf8")).snapshotId)')
+"$mcp_cli" serve "$mcp_config" "$mcp_snapshot_id"
+```
+
+通过客户端启动时，可将这一 ID 作为 `serve` 的第三个参数。
+
+本地代码变化后，由操作者重新执行 `snapshot`。默认服务后续读取新启用版本。旧请求里的快照 ID 与已启用版本不符时返回版本不匹配。调整 `allowPaths` 时，先停掉旧服务，准备新快照，再启动服务载入新配置。
+
+## 4. 实际核对一次
+
+先用一个自己创建的合成 Git 仓库。让普通 Chat 原样回报实际工具返回的基线 HEAD、原文标记、两层 diff 和历史版本，再和本地 Git 对照。
+
+| 要核对 | 使用工具 | 对照 |
+| --- | --- | --- |
+| 当前源码 | `repo_snapshot` → `read_source` | 本地获准文件原文和 SHA-256 |
+| 两层本地变更 | `read_diff` 分别指定 `staged`、`working` | `git diff --cached -- 路径` 和 `git diff -- 路径`。工作区也包含获准且未忽略的新文件 |
+| 已提交版本 | `list_commits` → `read_commit_diff`、`read_commit_source` | 同一个完整提交 SHA 的本地 Git 补丁和文件原文 |
+| 共享范围 | 请求一个未列入 `allowPaths` 的路径 | 返回不可读取 |
+
+## 读取规则和故障处理
+
+- 共享对象是获准的常规 UTF-8 文件。排除隐藏路径、凭据目录与常见密钥文件、链接、二进制和超限文件。单文件上限 8 MiB，单补丁上限 20 MiB，单快照文本总量上限 160 MiB。凭据扫描命中的文件及关联补丁会一起排除。
+- 源码和工作区补丁使用原始文件字节。Git 的重命名表现为删除和新增，合并提交以第一父提交为基线，根提交以空树为基线。历史只返回从快照 HEAD 可达、路径和内容均获准的资料。
+- 续读使用工具返回的 `nextStartLine` 和 `nextStartColumn`。提交列表可能返回空页和 `nextCursor`，继续读取该页游标。服务重启后从第一页重新查询。
+- 快照准备失败时，原启用版本可继续读。检查私有配置、目录权限、Git 版本和扫描器。遇到 Git 或工作文件正在修改，等写入完成后重试。若捕获进程中断，确认该状态目录没有捕获进程后再清除空的 `.capture-lock` 并重试。
+- 快照目录包含获准文件的完整私有副本。按需要在本机保留固定版本。清理旧版本前先确认当前和固定会话使用的快照 ID。

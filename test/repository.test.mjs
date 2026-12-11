@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { buildFixture, removeFixture } from "./fixture.mjs";
+import { writeSnapshotView } from "../lib/visualization/snapshot-view.mjs";
 
 const cli = fileURLToPath(new URL("../bin/codex-collaboration-mcp.mjs", import.meta.url));
 const readTools = [
@@ -125,6 +126,43 @@ test("rejects out-of-scope paths and unreachable history, and resumes a long lin
     path: "src/long.txt", startLine: slice.nextStartLine, startColumn: slice.nextStartColumn, endLine: 1,
   }] })).files[0];
   assert.equal(slice.text + tail.text, "你🚀".repeat(1250) + "\n");
+});
+
+test("exports the authorized snapshot metadata without source text or an overwrite", (t) => {
+  const f = setup(t);
+  const { snapshotId } = snapshot(f);
+  const report = path.join(f.root, "snapshot.html");
+  const input = [cli, "visualize", f.configPath, report, snapshotId];
+  execFileSync(process.execPath, input);
+  const html = readFileSync(report, "utf8");
+  const parsed = JSON.parse(html.match(/<script id="snapshot-data" type="application\/json">([\s\S]*?)<\/script>/u)[1]);
+  assert.equal(parsed.snapshotId, snapshotId);
+  assert.equal(parsed.head, f.head);
+  assert.deepEqual(parsed.files.map((row) => row.path), ["src/limits.js", "src/long.txt", "src/note.txt"]);
+  assert.equal(parsed.files[0].staged, "modified");
+  assert.equal(parsed.files[0].working, "modified");
+  assert.equal(parsed.excluded.secretScan, 1);
+  assert.equal(html.includes(f.marker), false);
+  assert.equal(html.includes(f.repositoryRoot), false);
+  assert.equal(statSync(report).mode & 0o077, 0);
+  assert.equal(spawnSync(process.execPath, input).status, 1);
+  assert.equal(readFileSync(report, "utf8") === html, true);
+});
+
+test("escapes browser control characters in report metadata", (t) => {
+  const f = setup(t);
+  const report = path.join(f.root, "escaped.html");
+  const hostileName = "src/</script><script>invalid</script>.js";
+  writeSnapshotView({ snapshotId: "a".repeat(64), manifest: {
+    head: f.head, capturedAt: "2026-01-01T00:00:00Z",
+    files: [{ path: hostileName, working: { status: "added" } }],
+  } }, report, { title: "Test snapshot" });
+  const html = readFileSync(report, "utf8");
+  assert.equal(html.includes(hostileName), false);
+  const json = html.match(/<script id="snapshot-data" type="application\/json">([\s\S]*?)<\/script>/u)[1];
+  assert.equal(JSON.parse(json).files[0].path, hostileName);
+  const script = html.match(/<script id="snapshot-app">([\s\S]+?)<\/script>/u)[1];
+  assert.ok(html.includes("'sha256-" + createHash("sha256").update(script).digest("base64") + "'"));
 });
 
 test("preserves pinned versions and rejects scope changes or corrupt payloads", async (t) => {

@@ -4,6 +4,8 @@
 
 [安装 CLI 与接入普通网页 Chat](docs/installation.md) · [协作与证据核对](docs/collaboration.md)
 
+生成快照后，可以打开 [HTML 快照查看器](docs/installation.md#snapshot-viewer)，按目录、文件路径和差异层查看变更，再复制指定版本的只读查询参数。
+
 | 要查什么 | MCP 工具 |
 | --- | --- |
 | 快照版本、文件列表、工作区改动 | `repo_snapshot` |

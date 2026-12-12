@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -13,91 +13,234 @@ const temp = mkdtempSync(path.join(tmpdir(), "collab-guide-"));
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 const output = process.env.DOCS_SCREENSHOTS;
-const guide = pathToFileURL(path.join(root, "docs/guide.html")).href;
-try {
-  const pages = ["README.md", "docs/installation.md", "docs/collaboration.md", "docs/embedding.md"];
-  const diagrams = pages.flatMap((file) => [...readFileSync(path.join(root, file), "utf8")
-    .matchAll(/\x60{3}mermaid\n([\s\S]*?)\x60{3}/gu)].map((match) => match[1]));
-  const page = await browser.newPage();
-  await page.addScriptTag({ path: path.join(deps, "mermaid/dist/mermaid.min.js") });
-  await page.evaluate(async (charts) => {
-    window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
-    for (const [i, chart] of charts.entries()) {
-      const { svg } = await window.mermaid.render("diagram" + i, chart);
-      if (!svg.includes("<svg") || svg.includes("Syntax error")) throw new Error("Diagram " + i);
-    }
-  }, diagrams);
-  await page.close();
-  console.log("Diagrams rendered:", diagrams.length);
+const docs = path.join(root, "docs");
+const guide = pathToFileURL(path.join(docs, "guide.html")).href;
+const modes = ["git", "folder", "chat"];
+const topics = ["start", "install", "check", "collaborate", "snapshots", "review", "tools", "maintain", "embed", "faq"];
+const target = (topic, mode) => "#" + topic + "-" + mode;
 
-  const snapshot = { snapshotId: "b".repeat(64), manifest: {
-    snapshotKind: "folder", head: null, capturedAt: "2026-01-01T00:00:00Z",
-    files: [{ path: "notes/brief.md", source: { sha256: "a".repeat(64), bytes: 21 } }],
-  } };
-  const viewer = path.join(temp, "folder.html");
-  writeSnapshotView(snapshot, viewer, { title: "Demo" });
-  for (const [width, height, scale] of [[1920,1080,2],[1024,800,1],[768,950,1],[390,844,3],[320,670,1]]) {
-    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, offline: true });
-    page.setDefaultTimeout(4000);
-    page.on("pageerror", (error) => errors.push(error.message));
-    page.on("request", (request) => { if (!request.url().startsWith("file:")) errors.push(request.url()); });
-    await page.addInitScript((enabled) => Object.defineProperty(navigator, "clipboard", {
-      value: enabled ? { writeText: async (text) => { window.copied = text; } } : undefined,
-    }), width === 1920);
-    await page.goto(guide);
-    if (output && [1920,390].includes(width)) {
-      await page.screenshot({ path: path.join(output, width === 1920 ? "guide-desktop.png" : "guide-mobile.png") });
+async function open(page, topic, mode) {
+  const hash = target(topic, mode);
+  await page.goto(guide + hash);
+  await page.locator('#rail a[aria-current=page][href="' + hash + '"]').waitFor({state:"attached"});
+  assert.equal(await page.getAttribute(".mode[aria-pressed=true]", "data-mode"), mode);
+}
+async function geometry(page, label) {
+  const out = await page.evaluate(() => {
+    const beyond = [...document.querySelectorAll("main *")].filter((el) =>
+      el.getBoundingClientRect().right > innerWidth + 1 && el.getBoundingClientRect().width > 0);
+    return { overflow: document.documentElement.scrollWidth > innerWidth,
+      beyond: beyond.slice(0,4).map(el=>el.id || el.tagName) };
+  });
+  assert.deepEqual(out, {overflow:false,beyond:[]}, label + " " + JSON.stringify(out));
+  assert.deepEqual(errors, []);
+}
+async function checkArtwork() {
+  const markdown = ["README.md", "docs/installation.md", "docs/collaboration.md", "docs/embedding.md"];
+  const diagrams = markdown.flatMap((file) => [...readFileSync(path.join(root, file), "utf8")
+    .matchAll(/\x60{3}mermaid\n([\s\S]*?)\x60{3}/gu)].map((match) => match[1]));
+  assert.ok(diagrams.length);
+  const page = await browser.newPage({offline:true});
+  await page.addScriptTag({ path:path.join(deps,"mermaid/dist/mermaid.min.js") });
+  await page.evaluate(async charts => {
+    window.mermaid.initialize({ startOnLoad:false, securityLevel:"strict" });
+    for (const [i, chart] of charts.entries()) {
+      const {svg} = await window.mermaid.render("diagram"+i,chart);
+      if (!svg.includes("<svg") || svg.includes("Syntax error")) throw Error("Diagram "+i);
     }
-    if (output && width === 1920) {
-      const { x, y, width: w } = await page.locator("main").boundingBox();
-      const bottom = await page.locator(".route").evaluate((el) => el.getBoundingClientRect().bottom);
-      await page.screenshot({ path: path.join(output, "guide-preview.png"),
-        clip: { x: x - 30, y, width: w + 60, height: Math.ceil(bottom - y + 30) } });
-    }
-    assert.ok(await page.locator("#onboard").evaluate((button) => button.getBoundingClientRect().bottom <= innerHeight));
-    for (const mode of ["git", "folder", "chat"]) {
-      await page.click("[data-mode=" + mode + "]");
-      assert.equal(await page.locator(".modes [aria-pressed=true]").getAttribute("data-mode"), mode);
-      assert.equal(await page.locator("#steps li").count(), 3);
-      await page.click("#onboard");
-      assert.equal(await page.innerText("#onboard"), width === 1920 ? "已复制" : "已选中");
-      const request = await page.evaluate(() => window.copied || window.getSelection().toString().trim());
-      assert.ok(request.includes("https://github.com/saurick/codex-collaboration-mcp"));
-      assert.equal(request, (await page.innerText("#example")).trim());
-      assert.equal(request.includes("$collaboration-setup"), mode !== "chat");
-      for (const tab of ["task", "shell", "verify"]) {
-        await page.click("[data-tab=" + tab + "]");
-        const text = await page.innerText("#example");
-        assert.ok(text.length > 32);
-        if (tab === "shell") assert.ok(text.includes(mode === "chat" ? "plugin add" : "doctor " + mode));
-        if (tab === "task") assert.ok(text.includes("$chat-collaboration"));
-        if (tab === "shell" && mode !== "chat") {
-          assert.ok(text.includes('probe "$cfg" "$snapshot_id"' + (mode === "git" ? ' "$head"' : "")));
-          assert.ok(text.includes("ready=true") && text.includes("sourceRead=true"));
-          assert.equal(text.includes('"$head"'), mode === "git");
-        }
-        await page.click("#copy");
-        assert.equal(await page.innerText("#copy-label"), width === 1920 ? "已复制" : "已选中");
-        assert.equal(await page.evaluate(() => window.copied || window.getSelection().toString().trim()), text.trim());
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), [mode, tab, width].join(" "));
+  },diagrams);
+  const figures = readdirSync(path.join(docs,"figures")).filter(f=>f.endsWith(".svg"));
+  for (const file of figures) {
+    await page.goto(pathToFileURL(path.join(docs,"figures",file)).href);
+    assert.equal(await page.locator("parsererror").count(),0,file);
+    const labels=await page.evaluate(()=>[...document.querySelectorAll("svg text")].map(el=>{
+      const {x,y,width,height}=el.getBBox();
+      return {x,y,width,height};
+    }));
+    assert.ok(labels.length>=6,file);
+    for (const [i,label] of labels.entries()) {
+      assert.ok(label.x>=0 && label.x+label.width<=960 && label.height>0,file);
+      for (const prior of labels.slice(0,i)) {
+        const overlap = label.x < prior.x + prior.width && prior.x < label.x + label.width &&
+          label.y < prior.y + prior.height && prior.y < label.y + label.height;
+        assert.equal(overlap,false,file+" overlapping labels");
       }
     }
-    await page.reload();
-    assert.equal(await page.locator(".modes [aria-pressed=true]").getAttribute("data-mode"), "chat");
-    for (const row of await page.locator("summary").all()) await row.click();
-    assert.equal(await page.locator("details[open]").count(), 4);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.goto(pathToFileURL(viewer).href + "#view=changes");
-    assert.deepEqual(errors, []);
-    assert.ok(await page.isHidden("#head"));
-    assert.ok(await page.isHidden("[data-view=changes]"));
-    assert.ok(await page.isVisible("[data-view=source]"));
-    assert.match(await page.innerText("#files-body"), /brief\.md/u);
-    console.log("OK", width, height, "DPR", scale);
-    await page.close();
   }
-  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("Rendered",diagrams.length,"Mermaid diagrams and",figures.length,"SVG illustrations");
+}
+
+async function exercise(page, width, height) {
+  const clipboard = width === 1920 || width === 768;
+  const copied = () => page.evaluate(()=>window.copied || window.getSelection().toString().trim());
+  await page.addInitScript(enabled=>Object.defineProperty(navigator,"clipboard",{
+    value:enabled ? {writeText:async text=>{ window.copied=text; }} : undefined,
+  }),clipboard);
+  await page.goto(pathToFileURL(path.join(docs,"index.html")).href+"#review-folder");
+  await page.waitForURL(guide+"#review-folder");
+  const offline = await page.getAttribute("#rail [download]","href");
+  assert.equal(new URL(offline,guide).href,guide);
+  await page.getByRole("heading",{name:"评审与验收",level:1}).waitFor();
+  assert.equal(await page.locator('a[href="#review-folder"][aria-current=page]').count(),1);
+  await open(page,"start","git");
+  if (output && [1920,390,1366].includes(width)) {
+    await page.screenshot({path:path.join(output,"guide-"+width+".png")});
+  }
+  for (const mode of modes) {
+    await page.click("[data-mode="+mode+"]");
+    await page.locator(".mode[data-mode="+mode+"][aria-pressed=true]").waitFor();
+    assert.ok(await page.locator("#onboard").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+    assert.equal(await page.locator("#steps li").count(),3);
+    await page.click("#onboard");
+    assert.equal(await page.innerText("#onboard span"),clipboard?"已复制":"已选中");
+    const request=await copied();
+    assert.ok(request.includes("https://github.com/saurick/codex-collaboration-mcp"));
+    assert.ok(request.includes("$chat-collaboration"));
+    assert.equal(request.includes("$collaboration-setup"),mode!=="chat");
+    assert.equal(request,(await page.innerText("#example")).trim());
+    for (const tab of ["shell","verify"]) {
+      await page.click("[data-tab="+tab+"]");
+      const text=await page.innerText("#example");
+      if (tab==="shell") {
+        assert.ok(text.includes(mode==="chat"?"plugin add":"doctor "+mode));
+        if (mode!=="chat") {
+          assert.ok(text.includes('probe "$cfg" "$snapshot_id"'+(mode==="git"?' "$head"':"")));
+          assert.ok(text.includes("ready=true") && text.includes("sourceRead=true"));
+          assert.equal(text.includes('"$head"'),mode==="git");
+        }
+      }
+      await page.click("#copy");
+      assert.equal(await page.innerText("#copy-label"),clipboard?"已复制":"已选中");
+      assert.equal(await copied(),text.trim());
+      await geometry(page,[width,mode,tab].join(" "));
+    }
+    await page.click("#onboard");
+    assert.equal(await copied(),request);
+  }
+  await page.reload();
+  assert.equal(await page.getAttribute(".mode[aria-pressed=true]","data-mode"),"chat");
+
+  for (const mode of modes) {
+    for (const topic of topics) {
+      await open(page,topic,mode);
+      if (output && [1920,390].includes(width) && mode==="git" &&
+        ["review","snapshots","collaborate","check"].includes(topic)) {
+        await page.screenshot({path:path.join(output,topic+"-"+width+".png")});
+      }
+      if (topic==="collaborate") {
+        const area=page.locator("[data-field='0']");
+        assert.ok(!(await area.inputValue()).includes("sample-"));
+        const inputs = await page.locator("[data-field]").all();
+        assert.equal(inputs.length,3);
+        for (const field of inputs) assert.ok((await field.inputValue()).trim());
+        assert.equal(await page.locator("#preview").textContent(),
+          (await Promise.all(inputs.map(field=>field.inputValue()))).join("\n\n"));
+        await area.fill("sample-"+mode+" <b>test</b>");
+        assert.equal(await page.locator("#preview b").count(),0);
+        await page.click("[data-action=preview]");
+        assert.ok((await copied()).startsWith("sample-"+mode+" <b>test</b>"));
+      }
+      if (topic==="check" || topic==="review") {
+        const item=page.locator(".checkline input").first();
+        assert.equal(await item.isChecked(),false);
+        await item.check();
+        assert.match(await page.innerText("#done"),/^1 \//u);
+        await page.click("[data-action=report]");
+        assert.match(await copied(),/已核对/u);
+        await page.click("[data-action=reset]");
+        assert.equal(await item.isChecked(),false);
+        assert.equal(await page.locator("#report").count(),0);
+      }
+      if (topic==="review" && mode==="git") {
+        await page.click("[data-coverage=full]");
+        assert.equal(await page.locator(".full progress").count(),4);
+        assert.match(await page.innerText("#body"),/complete=true/u);
+        for(const value of ["stale","incomplete","ready"]) await page.click("[data-result="+value+"]");
+        await page.locator(".checkline input").first().check();
+        assert.equal(await page.locator(".counters progress").first().evaluate(el=>el.value===el.max),true);
+      }
+      if (topic==="snapshots" && mode!=="chat") {
+        assert.equal(await page.locator("[data-version=commit]").count(),mode==="git"?1:0);
+        for(const k of ["switch","revoke","fix"]) {
+          await page.click("[data-version="+k+"]");
+          assert.equal(await page.locator(".state-box:last-child .pinned").count(),k==="revoke"?1:2);
+        }
+      }
+      if (topic==="maintain" && mode!=="chat") {
+        await page.click("[data-platform=linux]");
+        assert.match(await page.innerText("#body"),/systemctl/u);
+        await page.click("[data-platform=mac]");
+        assert.match(await page.innerText("#body"),/launchctl/u);
+      }
+      if (topic==="install" && mode!=="chat") {
+        for (const verb of ["run","check"]) {
+          const lines=await page.locator(".snippet pre").allTextContents();
+          assert.ok(lines.includes('"$cli" tunnel "$cfg" '+verb));
+        }
+      }
+      if(topic==="tools") assert.equal(await page.locator(".tool-list code").count(),{git:14,folder:3,chat:0}[mode]);
+      for (const row of await page.locator("details").all()) {
+        if (!(await row.evaluate(el=>el.open))) await row.locator(":scope > summary").click();
+        assert.ok(await row.evaluate(el=>el.open));
+      }
+      await geometry(page,[width,mode,topic].join(" "));
+    }
+  }
+  await open(page,"collaborate","git");
+  assert.ok((await page.innerText("#preview")).includes("sample-git"));
+  await page.click("[data-action=restore]");
+  assert.ok(!(await page.innerText("#preview")).includes("sample-git"));
+  await page.keyboard.press("Control+k");
+  await page.fill("#query","probe");
+  await page.locator("#query").press("Enter");
+  await page.waitForURL(guide+"#check-git");
+  if (width<=1050) {
+    await page.click("#menu");
+    await page.click('#drawer a[href="#review-git"]');
+    assert.ok(await page.isHidden("#drawer"));
+  } else {
+    await page.click("[data-action=collapse]");
+    await page.click('#rail a[href="#review-git"]');
+    await page.click("[data-action=collapse]");
+  }
+  await page.waitForURL(guide+"#review-git");
+  await page.locator("[data-action=appearance]:visible").first().click();
+  await page.check("[name=theme][value=light]");
+  await page.check("[name=density][value=compact]");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  assert.equal(await page.getAttribute("html","data-theme"),"light");
+  assert.equal(await page.getAttribute("html","data-density"),"compact");
+  await geometry(page,width+" light compact");
+  if (output && width===1920) await page.screenshot({path:path.join(output,"light-review.png")});
+}
+
+try {
+  await checkArtwork();
+  const snapshot={snapshotId:"b".repeat(64),manifest:{
+    snapshotKind:"folder",head:null,capturedAt:"2026-01-01T00:00:00Z",
+    files:[{path:"notes/brief.md",source:{sha256:"a".repeat(64),bytes:21}}],
+  }};
+  const viewer=path.join(temp,"folder.html");
+  writeSnapshotView(snapshot,viewer,{title:"Demo"});
+  for (const [width,height,scale] of [[1920,1080,2],[1366,880,2],[1024,800,1],[768,950,1],[390,844,3],[320,670,1]]) {
+    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:scale,offline:true});
+    page.setDefaultTimeout(4000);
+    page.on("pageerror",error=>errors.push(error.message));
+    page.on("request",request=>{if(!request.url().startsWith("file:"))errors.push(request.url());});
+    try {
+      await exercise(page,width,height);
+      await page.goto(pathToFileURL(viewer).href+"#view=changes");
+      assert.deepEqual(errors,[]);
+      assert.ok(await page.isHidden("#head"));
+      assert.ok(await page.isHidden("[data-view=changes]"));
+      assert.ok(await page.isVisible("[data-view=source]"));
+      assert.match(await page.innerText("#files-body"),/brief\.md/u);
+      console.log("OK",width,height,"DPR",scale);
+    } finally {await page.close();}
+  }
 } finally {
   await browser.close();
-  rmSync(temp, { recursive: true, force: true });
+  rmSync(temp,{recursive:true,force:true});
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -42,4 +43,21 @@ test("all relative Markdown links, explicit anchors and JSON examples resolve in
       if (anchor) assert.ok(read(linked).includes('id="' + anchor + '"'), file + " → " + href);
     }
   }
+});
+
+test("the published guide and GitHub illustrations match the documented examples", () => {
+  execFileSync(process.execPath, ["scripts/build-guide.mjs", "--check"], { cwd: root });
+  const guide = read("docs/guide.html");
+  const data = JSON.parse(guide.match(/<script type="application\/json" id="content">(.+?)<\/script>/u)[1]);
+  for (const mode of ["chat", "folder", "git"]) {
+    const sections = data.snippets["brief-" + mode].split("\n\n");
+    assert.equal(sections.length, 3, "Each brief needs a question, scope and criteria.");
+    assert.ok(sections.every(section => section.trim()));
+  }
+  const pins = data.snippets;
+  assert.ok(pins["probe-git"].includes('probe "$cfg" "$snapshot_id" "$head"'));
+  assert.ok(pins["probe-folder"].includes('probe "$cfg" "$snapshot_id"'));
+  assert.ok(!pins["probe-folder"].includes('"$head"'));
+  assert.equal(pins["tunnel-run"], '"$cli" tunnel "$cfg" run');
+  assert.equal(pins["tunnel-check"], '"$cli" tunnel "$cfg" check');
 });

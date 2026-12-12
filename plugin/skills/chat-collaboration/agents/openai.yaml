@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chat Collaboration"
+  short_description: "在授权范围内和 ChatGPT 共同评审、核对版本并验收修正"
+  default_prompt: "用 $chat-collaboration 请 ChatGPT 验收本轮结果，核对可复现的证据。"

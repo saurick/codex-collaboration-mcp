@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>协作指南 · Codex Collaboration</title>
+<style>
+:root{--ink:#112c37;--muted:#506572;--sea:#006f64;--line:#d6e0e2;--soft:#eef3f4;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f6f8f9;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,h3,p,ol,pre{margin:0}a{color:inherit;text-underline-offset:5px}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:none;padding:0;text-align:left}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #c9630e;outline-offset:4px}
+svg{display:block;flex-shrink:0}small{font-size:14px}code,pre,.mono{font-family:var(--mono)}
+.shell{width:min(1280px,92%);margin-inline:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,.brand,nav,.row,.modes button,.stamp,.case-title,.copy{display:flex;align-items:center}
+.bar,.row,.case-title{justify-content:space-between;gap:16px}
+.bar{min-height:74px}.brand{font-weight:720;gap:11px;letter-spacing:-.3px;font-size:19px}
+.version{font:13px var(--mono);color:var(--sea);padding:4px 7px;background:#e4f3ef;border-radius:5px}
+nav{gap:30px;font-size:15px;color:var(--muted)}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:1fr minmax(410px,42%);align-items:center;gap:36px;padding:42px 0 34px}
+.kicker{font:600 13px var(--mono);color:var(--sea);letter-spacing:1.8px}
+h1{letter-spacing:-1.6px;line-height:1.25;font-size:clamp(34px,3.3vw,52px);margin:12px 0}
+.intro{font-size:17px;color:var(--muted);max-width:37em}
+.map{background:radial-gradient(#cad9da .9px,transparent 1px) 0 0/13px 13px;border-radius:20px;overflow:hidden}
+.map svg{width:100%;height:auto}.map text{font:600 16px -apple-system,"PingFang SC",sans-serif;fill:#102c37}.map .caption{font-size:14px;fill:#385969}.map .arc{fill:none;stroke:#08786d;stroke-width:2}
+section{scroll-margin-top:22px}.row h2,h2{font-size:23px;line-height:1.4;letter-spacing:-.4px}
+.row small,.guide-note{color:var(--muted)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0 22px}
+.modes button{position:relative;gap:16px;padding:21px 20px;background:#fff;border:1px solid var(--line);border-radius:15px;transition:background .16s,border-color .16s}
+.modes button:hover{border-color:#58a698}
+.modes button[aria-pressed=true]{background:#ecf9f5;border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.icon{border-radius:13px;background:var(--soft);display:grid;place-items:center;width:48px;height:48px;color:#42576a;flex-shrink:0}
+.icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+[aria-pressed=true] .icon{background:var(--sea);color:white}
+.mode-title{display:block;font-weight:680;font-size:19px;line-height:1.45}
+.modes small{display:block;color:var(--muted);margin-top:3px}
+.modes button:after{content:"";position:absolute;top:16px;right:16px;width:15px;height:15px;border-radius:100%;border:1px solid #b1c2c8}
+.modes button[aria-pressed=true]:after{content:"✓";font:bold 13px/16px system-ui;text-align:center;background:var(--sea);color:white;border-color:var(--sea)}
+.route{display:grid;grid-template-columns:1fr 1.04fr;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 20px #1c354208;overflow:hidden}
+.route>div{min-width:0;padding:29px 32px}.stamp{gap:7px;font-size:14px;font-weight:600;color:var(--sea)}
+.stamp:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:currentColor}
+ol{margin-top:22px;padding:0;list-style:none;counter-reset:step}
+li{position:relative;counter-increment:step;padding-left:46px;padding-bottom:21px}
+li:last-child{padding-bottom:0}li:not(:last-child):after{content:"";position:absolute;top:35px;bottom:4px;left:15px;border-left:1px dashed #afc7c8}
+li:before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;width:30px;line-height:30px;font:600 14px/30px var(--mono);background:#e6f3f0;color:var(--sea);border-radius:50%;text-align:center}
+li strong{font-size:17px}li p{font-size:15px;color:var(--muted);margin-top:4px}
+.terminal{background:#122e39;color:#f6f9fc;display:flex;flex-direction:column;gap:19px;position:relative}
+.case-title h3{font-size:18px}.copy{color:#adf1de;gap:6px;font-size:14px;border:1px solid #4e7278;border-radius:7px;padding:4px 12px;white-space:nowrap}
+.copy:hover{background:#244653}.copy svg{width:16px;height:16px}
+.switch{display:flex;border-bottom:1px solid #38545e;gap:28px}
+.switch button{padding-bottom:9px;color:#bdd0d6;font-size:15px;border-bottom:2px solid transparent}
+.switch button[aria-pressed=true]{border-color:#66e0c4;color:#96f2da}
+.switch button:disabled{color:#899fa6;cursor:default}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.78;color:#e8f3f5}
+pre.prose{font-family:inherit;font-size:17px}
+.guide-note{font-size:14px}
+.footnote{margin-top:auto;display:flex;gap:12px;border-top:1px solid #38545e;padding-top:15px;color:#c5d8dc;font-size:14px}
+.footnote strong{white-space:nowrap;color:#fcce88}
+#proof{margin-top:36px}
+.chain{display:grid;grid-template-columns:repeat(4,1fr);gap:29px;margin:18px 0}
+.node{position:relative;border-top:3px solid var(--accent);background:white;padding:16px 19px 18px;border-radius:2px 2px 12px 12px}
+.node:nth-child(odd){--accent:#0a8073}.node:nth-child(even){--accent:#4969b5}
+.node:not(:last-child):after{position:absolute;content:"→";right:-23px;top:calc(50% - 15px);color:#607782;font-size:20px}
+.node b{font-size:17px}.node label,.stage{font:600 12px var(--mono);color:var(--accent);display:block;margin-bottom:6px;letter-spacing:.8px}
+.node p,details p{color:var(--muted);font-size:15px;margin-top:6px}
+#fix{margin:36px 0}details{border-bottom:1px solid var(--line);padding:17px 0}
+summary{cursor:pointer;font-weight:600}details p{max-width:72em;overflow-wrap:anywhere}
+footer{display:flex;justify-content:space-between;gap:16px;color:var(--muted);font-size:14px;padding:18px 0 32px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:1100px){.hero{grid-template-columns:1fr 40%;gap:16px}.modes button{padding:19px 12px;gap:10px}.icon{width:38px;height:38px}.modes small{font-size:13px}.modes button:after{right:10px;top:10px}.route>div{padding:22px}.chain{gap:22px}.node:not(:last-child):after{right:-20px}}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.map{display:none}.modes{gap:10px}.modes button{align-items:flex-start;flex-direction:column;padding:14px}.route{grid-template-columns:1fr}.chain{grid-template-columns:1fr 1fr}.node:nth-child(2):after{display:none}.bar{flex-wrap:wrap}nav{gap:14px}.mode-title{font-size:17px}}
+@media(max-width:610px){.bar{padding:15px 0 11px;gap:10px}.brand{font-size:17px}nav{width:100%;justify-content:space-between;font-size:14px}.hero{padding:26px 0}h1{font-size:31px;letter-spacing:-.6px}.intro{font-size:15px}.modes{grid-template-columns:1fr;margin:12px 0 16px}.modes button{gap:13px;flex-direction:row;align-items:center;padding:13px 15px}.modes button:after{top:calc(50% - 9px);right:16px}.modes small{font-size:14px}.row h2,h2{font-size:20px}.route>div{padding:21px 17px}.row{flex-wrap:wrap;gap:6px}.chain{grid-template-columns:1fr;gap:15px}.node:after{display:none}.node{padding:14px 16px}.case-title{gap:8px}.copy{padding:5px 10px}.switch{gap:20px}.stamp{font-size:13px}pre.prose{font-size:16px}.row .guide-note{width:100%}footer{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{nav,.copy,footer{display:none}.terminal{background:white;color:var(--ink)}.terminal *{color:var(--ink)!important}.route,.node{break-inside:avoid}details>p{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+<div class="shell bar">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#113541"/><path d="M8 13h17l-5-5M26 21H9l5 5" stroke="#85efd4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Codex Collaboration <span class="version">v2.0</span></div>
+  <nav aria-label="页内导航"><a href="#choose">选择模式</a><a href="#proof">核对结果</a><a href="#fix">排查问题</a></nav>
+</div>
+</header>
+<main class="shell">
+<section class="hero">
+  <div><div class="kicker">CODEX × CHATGPT　 /　 协作指南</div>
+    <h1>让 Chat 看见你选的内容</h1>
+    <p class="intro">先选共享范围，再把任务交给 Codex。<br>连接静默检查，第一条消息就能说正事。</p>
+  </div>
+  <div class="map">
+    <svg viewBox="0 0 520 184" role="img" aria-label="Codex 提交问题，ChatGPT 按需查证后返回结论">
+      <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 6 4 1 7" stroke="#08786d" stroke-width="1.5" fill="none"/></marker></defs>
+      <rect x="13" y="49" width="133" height="87" rx="16" fill="#fff" stroke="#cbd9dd"/>
+      <rect x="374" y="49" width="133" height="87" rx="16" fill="#fff" stroke="#cbd9dd"/>
+      <g text-anchor="middle"><text x="79" y="87">Codex</text><text class="caption" x="79" y="110">本地执行</text>
+      <text x="440" y="87">ChatGPT</text><text class="caption" x="440" y="110">网页复核</text>
+      <path d="M147 74 Q170 74 180 51 T212 28 H310 Q331 28 340 51 T371 74" class="arc" marker-end="url(#arr)"/>
+      <path d="M374 111 Q351 111 340 134 T310 157 H212 Q190 157 180 134 T149 111" class="arc" marker-end="url(#arr)"/>
+      <rect x="210" y="9" width="100" height="36" rx="18" fill="#e0f3ed"/><text x="260" y="33">正式提问</text>
+      <rect x="186" y="73" width="148" height="38" rx="9" fill="#113541"/><text id="map-text" x="260" y="98" style="fill:white;font-size:15px">只读 Git 快照</text>
+      <rect x="210" y="138" width="100" height="37" rx="18" fill="#e0f3ed"/><text x="260" y="162">证据回传</text></g>
+    </svg>
+  </div>
+</section>
+<section id="choose">
+  <div class="row"><h2>你想和 Chat 一起做什么？</h2><small>选择一种模式，查看对应步骤</small></div>
+  <div class="modes" role="group" aria-label="协作模式">
+    <button data-mode="chat" aria-pressed="false"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 3 21V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3Z"/><path d="M8 9h8m-8 4h5"/></svg></span><span><span class="mode-title">讨论一个问题</span><small>只发文字，无需项目或 MCP</small></span></button>
+    <button data-mode="folder" aria-pressed="false"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l3 3h8v11H3Z"/><path d="M3 11h18"/></svg></span><span><span class="mode-title">一起读文档</span><small>普通文件夹，只读指定文本</small></span></button>
+    <button data-mode="git" aria-pressed="true"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 8v8m12-8c0 7-12 3-12 8"/></svg></span><span><span class="mode-title">评审代码改动</span><small>Git 仓库，区分差异层和历史</small></span></button>
+  </div>
+  <div class="route" aria-live="polite">
+    <div><div class="row"><h2 id="route-title"></h2><span class="stamp" id="stamp"></span></div><ol id="steps"></ol></div>
+    <div class="terminal">
+      <div class="case-title"><h3 id="case-title">交给 Codex</h3><button class="copy" id="copy"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="6" y="6" width="11" height="11" rx="2"/><path d="M3 13V4a1 1 0 0 1 1-1h9"/></svg><span id="copy-label">复制</span></button></div>
+      <div class="switch" role="group" aria-label="操作方式"><button data-tab="task" aria-pressed="true">示例请求</button><button data-tab="shell" aria-pressed="false">接入命令</button><button data-tab="verify" aria-pressed="false">通过标准</button></div>
+      <pre id="example" class="prose"></pre>
+      <div class="footnote"><strong>共享边界</strong><span id="boundary"></span></div>
+    </div>
+  </div>
+  <noscript>请启用本地 JavaScript，或阅读同目录的 installation.md 与 collaboration.md。</noscript>
+</section>
+<section id="proof">
+  <div class="row"><h2>怎样确认协作成功？</h2><span class="guide-note">逐项核对，缺少哪一步就补哪一步</span></div>
+  <div id="chain" class="chain"></div>
+</section>
+<section id="fix">
+  <h2>遇到问题，先查哪一层？</h2>
+  <details><summary>首次使用，怎样把插件交给 Codex 安装？</summary><p>把仓库地址 https://github.com/saurick/codex-collaboration-mcp 和选好的示例请求交给 Codex。让它核对来源和完整提交，按 README 安装两项 Skill。文件模式再按 installation.md 准备本机服务、专用隧道与网页应用。</p></details>
+  <details><summary>本机能读取，网页 Chat 找不到应用</summary><p>核对工作区、应用、隧道绑定和最近一次成功轮询，工具有变化时在应用设置刷新。回到同一会话选择正确应用，读回标签。只在能确认目标后发送正式问题。</p></details>
+  <details><summary>两个项目内容不同，怎样避免读错？</summary><p>每个项目使用独立的配置文件、状态目录、隧道和应用。按目标核对完整快照 ID。不要在同一隧道轮换目录。更改授权时先停用旧连接，换用新配置，按授权重新核对。</p></details>
+  <details><summary>两个版本基线相同，评审结论能复用吗？</summary><p>还需核对快照 ID、差异层、用到的原文与测试环境。同版同范围可沿用原证。版本有变化就复测涉及的部分，续评时带上新的快照 ID。索引覆盖只能说明变更条目已经对账。</p></details>
+</section>
+</main>
+<footer class="shell"><span>离线指南 · 示例仅供复制，本页不读取文件、不连接服务。</span><a href="#choose">返回模式选择 ↑</a></footer>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const plugin = "codex plugin marketplace add saurick/codex-collaboration-mcp --ref \"$sha\"\ncodex plugin add codex-collaboration@collaboration-tools";
+const modes = {
+  chat: {
+    title:"直接讨论", stamp:"无需工具", map:"只用获准文字",
+    steps:[["说明问题和收件目标","给出希望 Chat 回答的问题，核对账号和普通聊天模式。"],["一次发送正式问题","用当前问题所需的文字。同一任务继续原会话。"],["核实答复","对照原话和验收标准找遗漏，保留同一会话链接。"]],
+    task:"请用 $chat-collaboration 把下面的问题交给网页 Chat 讨论。无需创建项目，不读取本机文件。\n\n读者第一次打开使用说明时，最容易卡在哪一步？请根据我提供的文字给出三条有依据的修改建议。",
+    shell:"# 先将 sha 设为核实过的完整提交号\n" + plugin,
+    verify:"已核实收件目标与送达内容。\n没有创建文件快照或连接项目工具。\n收到实际答复，并逐条对照原文确认依据。",
+    boundary:"只发获准的问题与文字。无须访问仓库、安装隧道或生成快照。",
+    proof:[["确认目标","核实账号、工作区与聊天模式。"],["检查草稿","只包含授权范围内的文字。"],["确认送达","读回链接、正文和实际答复。"],["逐条核实","把建议与原话、要求逐项对照。"]]
+  },
+  folder: {
+    title:"一起读指定目录", stamp:"3 个只读工具", map:"只读文件夹快照",
+    steps:[["挑出要分享的文件","选择非 Git 目录，只允许明确的相对路径。"],["检查快照","核对排除计数和文件清单，复制本次完整快照 ID。"],["请 Chat 查证","核对专用网页应用，请它按行引用原文并说明判断。"]],
+    task:"请用 $collaboration-setup 为我指定的普通文件夹接入只读协作，只共享 notes 目录。先核对文件清单和目标应用。\n\n请用 $chat-collaboration 让网页 Chat 找出说明里相互矛盾的两处表述，返回快照 ID、文件路径和行号。",
+    shell:'# 安装 CLI 后设置 cli、cfg、root 三个绝对路径\n"$cli" doctor folder\n"$cli" init "$cfg" folder "$root" notes\n"$cli" snapshot "$cfg" --for-review\n"$cli" probe "$cfg"',
+    verify:"snapshotKind 为 folder，head 为空。\n能列出、搜索和读取指定文件。\n网页 Chat 返回同一 ID 与真实行号，未开放差异与历史工具。",
+    boundary:"排除隐藏文件、链接和敏感材料。遇到 Git 工作区请切换模式。",
+    proof:[["明确路径","确认所选目录与子文件都可共享。"],["本机试读","核对快照、扫描和工具清单。"],["网页取证","核对同一快照下的路径与行号。"],["回到原件","抽查原文和文件摘要是否相同。"]]
+  },
+  git: {
+    title:"用同一份代码评审", stamp:"10 个基础工具", map:"只读 Git 快照",
+    steps:[["选定仓库与路径","从完整仓库选择可读文件，私有配置放在仓库外。"],["固定版本，静默试读","核对快照 ID、基线提交和差异层。检查通过后再发送。"],["请 Chat 查证，回到本地复验","按需读取补丁和原文，核对覆盖范围。修正后复测相关行为。"]],
+    task:"请用 $collaboration-setup 为当前 Git 仓库接入只读协作，只共享 src 和 tests。先核对授权路径与目标应用。\n\n本地测试通过后，用 $chat-collaboration 让网页 Chat 评审未提交改动。请它核对版本和变更索引，附上证据路径与行号。发现问题先在本地复现，再修复和复验。",
+    shell:'# 安装 CLI 后设置 cli、cfg、root 三个绝对路径\n"$cli" doctor git\n"$cli" init "$cfg" git "$root" src tests\n"$cli" snapshot "$cfg" --for-review\n"$cli" probe "$cfg"',
+    verify:"目标工具、完整快照 ID 和预期基线一致。\n全量索引对账 complete=true，另附实际行为证据。\n本地验证无跳过，同一网页会话返回明确验收意见。",
+    boundary:"只读获准文件和补丁。远端 GitLab 需单独启用，Chat 无权执行本机命令。",
+    proof:[["本地验证","记录测试结果、版本与未覆盖项。"],["静默检查","核对隧道状态和 MCP 实际读取。"],["网页取证","读回同一 ID、文件与差异层。"],["对照验收","检查证据、修复问题并复验。"]]
+  }
+};
+const tabs = { task:"交给 Codex", shell:"在本机执行", verify:"逐项核对" };
+let mode = "git", tab = "task";
+function el(tag, text) { const out = document.createElement(tag); out.textContent = text; return out; }
+function render() {
+  for (const btn of document.querySelectorAll("[data-mode]")) btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
+  for (const btn of document.querySelectorAll("[data-tab]")) btn.setAttribute("aria-pressed", String(btn.dataset.tab === tab));
+  const data = modes[mode];
+  for (const [id, text] of Object.entries({ "route-title":data.title, stamp:data.stamp, "map-text":data.map, "case-title":tabs[tab], example:data[tab], boundary:data.boundary, "copy-label":"复制" })) byId(id).textContent = text;
+  byId("example").classList.toggle("prose", tab !== "shell");
+  byId("steps").replaceChildren(...data.steps.map(([label, text]) => {
+    const item = el("li"); item.append(el("strong",label),el("p",text));return item;
+  }));
+  byId("chain").replaceChildren(...data.proof.map(([label,text],i) => {
+    const node = el("div");node.className="node";const stage = el("span","0" + (i+1));stage.className="stage";
+    node.append(stage,el("b",label),el("p",text));return node;
+  }));
+}
+for (const btn of document.querySelectorAll("[data-mode]")) btn.onclick = () => { mode = btn.dataset.mode; render(); };
+for (const btn of document.querySelectorAll("[data-tab]")) btn.onclick = () => { tab = btn.dataset.tab; render(); };
+byId("copy").onclick = async () => {
+  const example = byId("example"), text = example.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (example.textContent === text) byId("copy-label").textContent = "已复制";
+  } catch {
+    if (example.textContent !== text) return;
+    const range = document.createRange(); range.selectNodeContents(example);
+    const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+    byId("copy-label").textContent = "已选中";
+  }
+};
+render();
+</script>
+</body>
+</html>

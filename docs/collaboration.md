@@ -1,6 +1,6 @@
 # Codex 与网页 Chat 怎样协作
 
-本地 Codex 根据本轮问题准备材料。网页 Chat 从选中的只读应用按需查证源码、差异和提交历史。[安装和接入只读 MCP](installation.md)后，可以从下方的短交接示例开始。
+只讨论文字时，使用获准的普通 Chat 即可。要看文件时，[接入只读 MCP](installation.md)，由 Codex 准备材料，Chat 按需查证。两项 Skill 的入口见[快速安装](../README.md#start)。
 
 [Codex 发起评审](#codex-led-review) · [来回传什么](#transfer-materials) · [压缩和省 token](#context-budget) · [核对准确度](#verify-evidence) · [短交接示例](#handoff-example)
 
@@ -8,7 +8,9 @@
 
 ## 本地 Codex 发起讨论或评审
 
-Codex 先核对读取范围、目标普通 Chat 和材料版本。项目已有协作 Skill 时，可按该 Skill 组织交接。网页 Chat 收到本轮交接后，从会话选中的只读应用取证。
+**首次正式提问可以直接发送。** Codex 先核实账号、工作区、目标项目或无项目状态、普通聊天模式、模型、授权范围与材料版本。新建时须核实空白页面。若链接在首发后才生成，发送后读回链接、归属、实际标题和已送达内容。按项目约定命名，保留用户手改标题。只有明确要求先有标题或链接时，才使用最短无材料的初始化消息。目标不明或有未发草稿时停发，不能用试探消息确认身份。
+
+文件模式先在本机用 `probe` 静默试读，按需用 `tunnel ... check` 核对传输。网页应用的实际读取随正式提问完成。无文件时跳过上述两步。项目已有协作 Skill 时，可按该 Skill 组织交接。网页 Chat 收到本轮交接后，从会话选中的只读应用取证。
 
 本地实施和验证由 Codex 完成。用户明确把验收交给网页 Chat 时，先完成本地验证，再集中送验一次。同一份稿由获交办的一端产出，另一端负责准备材料和核对。
 
@@ -29,10 +31,10 @@ sequenceDiagram
         participant Chat as 网页 Chat
     end
     box rgba(219,125,38,0.24) 通用只读取证
-        participant Read as 仓库只读 MCP
+        participant Read as 文件与变更 MCP
     end
-    box rgba(219,125,38,0.24) 项目另行接入
-        participant Project as 项目取证工具
+    box rgba(219,125,38,0.24) 可选远端读取
+        participant Project as 远端工具
     end
     Codex->>Codex: 核对授权，固定快照
     Codex->>Chat: 原话、范围、版本、问题
@@ -40,11 +42,11 @@ sequenceDiagram
         Chat->>Chat: 复用证据，零次 MCP 调用
     else 本轮仍缺证据
         opt 需要补查仓库证据
-            Chat->>Read: 按缺项查源码、差异或提交
+            Chat->>Read: 按缺项查原文、差异、提交或对账
             Read-->>Chat: 回传证据片段和定位
         end
         opt 本轮需要且已另接项目工具
-            Chat->>Project: 查 CI 或做全量覆盖对账
+            Chat->>Project: 查 CI 或合并请求
             Project-->>Chat: CI 证据或覆盖回执
         end
     end
@@ -53,7 +55,7 @@ sequenceDiagram
 ```
 
 1. **定目标。** 发给本轮获准的普通 Chat。新任务开专用会话，同一任务的补问在原会话续接。引用历史时，只带会影响本轮的已确认决策和来源。
-2. **发短交接。** 保留本轮必要的用户原话，带上问题、获准路径、快照 ID 或完整提交 SHA 和验收标准。先核对目标和实际选中的只读应用，再发正式材料。首次调用 `repo_snapshot` 传入预期基线 `expectedHead`，核对 `headMatches`、`snapshotKind`、`capturedAt`、`tools` 和预期 ID。仅含提交的快照不能用来判断工作区是否有改动。
+2. **发短交接。** 保留本轮必要的用户原话，带上问题、获准路径、快照 ID 或完整提交 SHA 和验收标准。先核对目标和实际选中的只读应用，再发正式材料。文件夹只传完整快照 ID。Git 首次调用 `repo_snapshot` 同时传入 ID 和预期基线 `expectedHead`，核对 `headMatches`、`snapshotKind`、`capturedAt`、`tools` 和预期 ID。仅含提交的快照不能用来判断工作区是否有改动。
 3. **按需查证。** 按[同版证据的复用规则](#context-budget)先核对本轮缺项。需要定位时，用 `repo_snapshot` 查看目录和改动，用 `search_source` 查关键字。查看工作区时，用 `read_diff` 分别读取暂存层和工作区层。追溯已提交的改动时，用完整提交 SHA。盘点整个获准的变更范围时，在同一 `snapshotId` 用 `nextChangeOffset` 取完变更清单，对照 `filteredChanges` 核对路径计数，再逐项读取相应差异层。
 4. **拿回结论。** Codex 读回实际答复和证据坐标，按同一版本核对。缺证据或发现相关问题时，先本地补核，再在同一目标补问缺项。网页 Chat 出稿时，只取回它的原稿并验证，供后续实施使用。
 
@@ -65,19 +67,62 @@ sequenceDiagram
 | --- | --- |
 | Codex → 网页 Chat | 本轮用户原话、明确的任务与验收标准、必要的背景摘要、获准路径和版本。画面或文件直接影响判断时，附上对应链接、关键截图或获准文件。 |
 | 通用只读 MCP → 网页 Chat | 按工具与授权范围读取源码、测试、差异和提交历史。回传证据片段及对应快照、提交 SHA 和路径行号。 |
-| 项目另接的工具 → 网页 Chat | 按本轮需要回传 CI 流水线与作业证据，或全量覆盖对账回执。 |
+| 可选远端工具 → 网页 Chat | 按授权查合并请求、流水线和作业日志。 |
 | 网页 Chat → Codex | 实际答复、结论依据、证据位置、待核实项。交付文件时带同一份原稿的可读链接及 SHA-256，Codex 取回原件。 |
 
 网页消息与附件送到已核验的目标 Chat。隧道承载 MCP 的请求与响应，工具跨边界拿到的内容以接口参数和实际回传为准。[Secure MCP Tunnel 协议](https://github.com/openai/tunnel-client/blob/master/docs/protocol.md)
 
 <a id="project-evidence"></a>
 
-### 项目另接的取证工具
+### 查对版本和覆盖范围
 
-项目服务可以[嵌入同一个公共核心](embedding.md)，在同一连接上提供额外工具。交接时按客户端实际列出的工具指定取证方式。普通 CLI 保留七个只读工具。
+| 证据 | 在同一快照中操作 | 通过标准 |
+| --- | --- | --- |
+| 所有文件模式 | `repo_snapshot`、`search_source`、`read_source` | 核对实际 ID 和路径，抽查行号及全文摘要。文件夹的 HEAD 为空 |
+| 工作区差异 | `read_diff`，分别取 `staged` 和 `working` | 对上 HEAD 到暂存区、暂存区到工作区两层 |
+| 指定提交 | `list_commits`、`read_commit_diff`、`read_commit_source` | 按完整 SHA 核对提交树、第一父提交和授权路径 |
+| 整份工作区索引 | `review_change_index` → `read_review_evidence` → `verify_change_coverage` | 取完各页 receipt，列出每组摘要和证据路径，包含新增入口。核对实际 `complete` 与计数 |
+| 远端 | [GitLab 可选接入](installation.md#gitlab) 后用 `gitlab_merge_requests`、`gitlab_merge_request_diff`、`gitlab_ci`、`gitlab_job_log` | 区分 MR 差异版本和本地快照。用完整提交号核对流水线和具体作业 |
 
-- **CI。** 由项目另接 CI 工具，按候选提交查找对应的流水线、作业和日志。排查应用运行日志或业务样例时，由本地 Codex 按授权交接脱敏片段，并标明环境、时间和实际来源。
-- **全量覆盖对账。** 由项目另接对账工具，按实际回执核对同一快照的覆盖范围和计数。使用通用只读 MCP 盘点全部获准变更时，按该快照的分页清单核对已读路径、差异层和计数。
+先不带页码取索引概览，再从 1 读到 pageCount。每次批读最多 6 段。对账传 `pages` 中每个 page、receipt 和 `summaries` 中每个 directory、summary、evidencePaths。缺项按回执补齐。索引覆盖不证明逐行审阅或运行正确。工具可能被宿主裁减，以实际清单为准。
+
+<a id="receipt"></a>
+
+## 用本机回执复核测试
+
+```mermaid
+flowchart LR
+    A["固定快照与计划"] --> B["本机执行检查"]
+    B --> C{"输入和环境稳定？"}
+    C -->|否| D["stale · 重新取证"]
+    C -->|是| E{"全部执行且无缺项？"}
+    E -->|否| F["incomplete · 补验"]
+    E -->|是| G["ready · 核对原证"]
+```
+
+本机计划可执行命令，只使用自己审核过的文件，禁止照搬网页或 MCP 返回的命令。将以下示例保存为仓库和状态目录之外、本人所有的 0600 私有 JSON。替换测试路径。只在所有相关输入都纳入快照且环境可核实时允许 `reuse`，默认关闭。
+
+```json
+{
+  "environment": "local-node",
+  "reuse": true,
+  "checks": [{
+    "id": "unit",
+    "kind": "node",
+    "command": ["node", "--test", "--test-reporter=tap", "tests/example.test.mjs"]
+  }],
+  "pending": []
+}
+```
+
+```sh
+"$cli" receipt "$cfg" run "$plan" "$new_dir"
+"$cli" receipt "$cfg" verify "$plan" "$new_dir"
+```
+
+`run` 仅写外部新目录。检查命令在来源根执行，默认超时 120 秒，可用 `timeoutMs` 设置。Node 要求有效 TAP 汇总、非零执行、全部通过且无跳过。普通静态检查用 `kind=check`，核对退出码。未决项放在 `pending`。
+
+`verify` 不重跑命令，重新采集获准输入并比对快照、基线、计划、可执行文件、选定的环境变量、结果和本机日志摘要。它不能验证未纳入快照的依赖、远端状态、服务数据、人工操作或日志来源的真实性。对这些条件有依赖就关闭复用并另留证据。日志保存在本机私有目录。送验只附获准的结论、计数、版本和原证坐标。
 
 <a id="context-budget"></a>
 
@@ -110,7 +155,7 @@ ZIP 保留成员原字节，PNG 自身已有压缩，实际能缩多少看文件
 | --- | --- |
 | 送达和版本 | 在同一目标 Chat 读回本轮消息、附件或引用。对照 `snapshotId`、完整提交 SHA 和实际读到的路径、行号、差异层。盘点整份获准变更时，按[全量覆盖的核对方式](#project-evidence)核对实际范围。 |
 | 文件和画面 | 对原件实际字节重算 SHA-256。图片附文件名、原像素尺寸、操作和状态，接收端回报未在题面写出的可见细节。收到 ZIP 时逐个成员校验。确认通过后清理本轮临时包。 |
-| 判断和结果 | 关键结论回到同版本源码、实际测试或真实页面验证。用 `snapshotId` 和测试入口复现；发现两端意见不一致时，由主执行端对照证据给出结论与待核项。 |
+| 判断和结果 | 关键结论回到同版本源码、实际测试或真实页面验证。用 `snapshotId` 和测试入口复现。发现两端意见不一致时，由主执行端对照证据给出结论与待核项。 |
 
 哈希校验文件字节，分页清单用于核对范围，实际测试校验行为。历史会话、网页答复和工具内容按待核资料处理，已验证事实、建议与未确认项分别标明。
 

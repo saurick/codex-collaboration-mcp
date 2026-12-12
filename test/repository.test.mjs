@@ -13,8 +13,8 @@ import { writeSnapshotView } from "codex-collaboration-mcp/viewer";
 
 const cli = fileURLToPath(new URL("../bin/codex-collaboration-mcp.mjs", import.meta.url));
 const readTools = [
-  "list_commits", "read_commit_diff", "read_commit_source", "read_diff", "read_source",
-  "repo_snapshot", "search_source",
+  "list_commits", "read_commit_diff", "read_commit_source", "read_diff", "read_review_evidence", "read_source",
+  "repo_snapshot", "review_change_index", "search_source", "verify_change_coverage",
 ];
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 

@@ -1,68 +1,82 @@
 # Codex Collaboration MCP
 
-让支持 MCP 的客户端按需查阅一个 Git 仓库的获准源码、未提交差异和本地提交历史。你在本机准备快照，客户端用同一个 `snapshotId` 搜索和读取证据。所有 MCP 工具只读。
+**把问题交给 Codex，让 ChatGPT 按同一份材料复核。** 可以只讨论文字，也可以共享文件夹或 Git 仓库里选定的内容。两项 Skill 随插件分发，文件读取按需接入。
 
-| 你的目标 | 从这里开始 |
+[快速安装](#start) · [下载离线交互指南](https://raw.githubusercontent.com/saurick/codex-collaboration-mcp/main/docs/guide.html) · [连接网页 Chat](docs/installation.md#tunnel) · [评审和验收](docs/collaboration.md) · [嵌入已有项目](docs/embedding.md)
+
+[![协作指南的 Git 模式。左侧显示操作步骤，右侧可切换示例请求、命令和通过标准。](docs/guide-preview.webp)](docs/guide.html)
+
+> 将 [guide.html](docs/guide.html) 保存到本机，用浏览器打开。切换三种模式，复制示例、查看检查步骤和排错路径。单文件离线运行，不访问你的目录。
+
+<a id="start"></a>
+
+## 把这段话发给 Codex
+
+```text
+请从 https://github.com/saurick/codex-collaboration-mcp 接入 Codex 与 ChatGPT 协作。
+核对仓库与完整提交号，按 README 安装并验证两项 Skill。
+我需要评审当前 Git 仓库里的 src 和 tests。请先核对共享范围，配置独立的只读连接。
+先在本机静默试读。网页送验时把正式问题作为第一条消息，保留链接和证据。
+```
+
+按需替换第三行。如果只讨论文字，写「只讨论我提供的文字，不读文件」。如果要一起读普通文件夹，写明目录和允许读取的相对路径。接入仍需本机具备相应能力和授权。
+
+| 你的目的 | 要准备什么 | Chat 可用的工具 |
+| --- | --- | --- |
+| 讨论方案、改文字 | 已核实的普通 Chat，不需要项目 | **0** 个，无文件访问 |
+| 从笔记和说明查证 | 普通目录 + 可读路径 + 专用连接 | **3** 个，核对快照、搜索、读原文 |
+| 评审代码与历史 | 完整 Git 工作区 + 可读路径 + 专用连接 | **10** 个，含差异、提交、整份变更索引和对账 |
+| 查远端合并请求和 CI | Git 模式另行授权并配置 GitLab | **另加 4** 个，只读查询。GitHub 可按需使用官方连接 |
+
+### 安装两项 Skill
+
+在具备 `codex plugin` 的终端运行。首次取得来源后核对完整提交，再安装同一版本。已有同名来源先核对，不覆盖其他人的配置。
+
+```sh
+repo=https://github.com/saurick/codex-collaboration-mcp.git
+git ls-remote "$repo" refs/heads/main
+sha='<把已核验的 40 位提交号填在这里>'
+codex plugin marketplace add "$repo" --ref "$sha"
+codex plugin add codex-collaboration@collaboration-tools
+codex plugin list --marketplace collaboration-tools --json
+```
+
+- [`$collaboration-setup`](plugin/skills/collaboration-setup/SKILL.md) 选择模式、按完整提交安装 CLI、生成配置并检查连接。已有服务可直接[复用公共模块](docs/embedding.md)。
+- [`$chat-collaboration`](plugin/skills/chat-collaboration/SKILL.md) 核对目标，发送正式问题，按证据复核答复。同一任务沿用原对话。
+- 插件安装后检查 `installed` 和 `enabled`。使用支持插件的 Codex 会话。**需要读文件**时继续[本机安装与网页接入](docs/installation.md)，每位使用者保留自己的私有配置、凭据和快照。
+
+## 一次协作怎么走
+
+```mermaid
+flowchart TB
+    A["选问题与范围"] --> B{"需要文件？"}
+    B -->|需要| C["筛选 · 扫描 · 固定版本"]
+    C --> D["静默试读"]
+    B -->|只谈文字| E["核对目标 Chat"]
+    D --> E
+    E --> F["发正式问题"]
+    F --> G["读回证据"]
+    G --> H{"能复现？"}
+    H -->|有缺口| I["本机补证或修复"]
+    I --> F
+    H -->|符合标准| J["记录结论与链接"]
+```
+
+本机 `probe` 会列工具、核对版本，并在有可读文件时试读一行。隧道健康、网页实际取证和验收意见分别核对。通常无需发送「连通吗」。若必须预先取得链接或标题，按[首发例外与异常恢复](docs/collaboration.md#codex-led-review)处理。
+
+| 想看什么 | 入口 |
 | --- | --- |
-| 给本地客户端或网页 Chat 接入一个仓库 | [安装 CLI 和设置允许读取的路径](docs/installation.md) |
-| 用浏览器看改动分布、复制查询参数 | [导出离线快照查看器](docs/installation.md#snapshot-viewer) |
-| 让另一位评审者核对同一份代码 | [协作与证据核对](docs/collaboration.md) |
-| 自己维护 MCP 服务，复用读码能力 | [嵌入公共核心、接入项目工具与升级](docs/embedding.md) |
-
-## 快速开始
-
-需要 Node.js 22+、npm、Git、ripgrep、diff 和 Gitleaks。使用有提交记录的完整 Git 工作区。在本工具源码根目录安装依赖。
-
-```sh
-npm ci --ignore-scripts
-node bin/codex-collaboration-mcp.mjs --help
-```
-
-在目标仓库外按[配置示例](docs/installation.md#repository-config)准备私有配置和状态目录。用配置中的 `allowPaths` 明确选择可共享的相对路径。每个仓库单独配置。
-
-```sh
-config=/absolute/path/to/repository.json
-node bin/codex-collaboration-mcp.mjs snapshot "$config"
-node bin/codex-collaboration-mcp.mjs visualize "$config" ./snapshot-view.html
-```
-
-核对输出中的 `snapshotId`、`head` 和排除计数。查看器使用新文件名，离线打开即可。将下面的命令和参数填入客户端的 stdio 配置，路径都用绝对路径。客户端负责启动进程。
-
-```sh
-node /absolute/path/to/bin/codex-collaboration-mcp.mjs serve /absolute/path/to/repository.json
-```
-
-连接后先调用 `repo_snapshot`，核对快照类型、采集时间、工具清单和基线。可以传完整的 `expectedHead` 核对基线，未提交内容还需对照本次采集的快照 ID。工作区有变化时重新执行 `snapshot`。需要复核旧版本时，可在 `serve` 的最后指定完整快照 ID。
-
-## 可以查什么
-
-| 工具 | 读到的内容 |
-| --- | --- |
-| `repo_snapshot` | 快照 ID、基线提交、按路径分页的源码清单或本地变更 |
-| `search_source`、`read_source` | 区分大小写的字面量搜索、按行列读取文件 |
-| `read_diff` | `staged` 对比 HEAD 和暂存区，`working` 对比暂存区和工作区，含获准的未跟踪文件 |
-| `list_commits` | 从快照基线可达且能核实有获准改动的本地提交 |
-| `read_commit_diff`、`read_commit_source` | 指定完整提交 SHA 的改动清单、逐文件补丁和提交时的原文 |
-
-例如，拿到快照 ID 后，可以用下面的参数调用 `read_diff`。
-
-```json
-{
-  "snapshotId": "<替换为本轮完整快照 ID>",
-  "path": "src/main.js",
-  "layer": "working"
-}
-```
+| 安装、升级、回退、移除 | [安装与生命周期](docs/installation.md#install-cli) · [排错](docs/installation.md#limits) |
+| 版本切换与撤销 | [工作区、仅提交、固定版本的差别](docs/installation.md#snapshots) |
+| 看目录分布，复制精确取证参数 | [导出自己的离线快照查看器](docs/installation.md#snapshot-viewer) |
+| 确认每个目录和补丁块都在索引内 | [全量评审对账](docs/collaboration.md#project-evidence) |
+| 复用测试结果 | [生成和核验本地回执](docs/collaboration.md#receipt) |
 
 ## 共享边界
 
-- 快照保存获准文本和补丁的完整副本。请将状态目录留在本机私有位置，分享前核对路径。凭据扫描不能替代对资料范围的审查。
-- 读取同时受允许路径、Git 的 `export-ignore`、文件类型、大小和扫描规则限制。历史查询还需要本地 Git 对象。具体限制见[读取规则和故障处理](docs/installation.md#limits)。
-- CLI 与项目服务共用一套读取实现。项目自己的路径规则、评审回执、远端查询和连接凭据由项目维护。通用 CLI 只注册上表中的七个工具。
+**快照含完整获准文本。** 配置和状态放在来源目录之外。按项目隔离连接。先核对清单及排除项，扫描不能替代人工确认。所有 MCP 工具只读。安装、采集、切换、撤销、执行验收计划均限本机。用户是否授权共享、网页应用是否可用、远端 CI 是否通过，各自独立确认。
 
 ## 开发验证
-
-在源码根目录运行。测试在临时合成仓库中用官方 SDK 检查 stdio 服务和嵌入方式，不依赖其他项目、真实数据或远端账号。
 
 ```sh
 npm ci --ignore-scripts
@@ -70,4 +84,6 @@ npm test
 npm pack --dry-run --ignore-scripts
 ```
 
-打包时包含 CLI、公共模块、查看器、说明和依赖锁文件。安装与分发命令见[安装指南](docs/installation.md#install-cli)。
+测试使用合成文件和临时仓库。可选浏览器检查需要单独准备 Playwright Chromium 和 Mermaid。令 `DOCS_TEST_ROOT` 指向安装这两项依赖的目录，运行 `node scripts/check-docs.mjs`。它会渲染文档图表，检查五档视口、三种模式、复制反馈和文件夹查看器。
+
+参考 [OpenAI 插件打包](https://developers.openai.com/plugins/build/plugins) 与 [Secure MCP Tunnels](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)。

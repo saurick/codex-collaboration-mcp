@@ -1,0 +1,10 @@
+{
+  "name": "collaboration-tools",
+  "interface": { "displayName": "Collaboration Tools" },
+  "plugins": [{
+    "name": "codex-collaboration",
+    "source": { "source": "local", "path": "./plugin" },
+    "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+    "category": "Developer Tools"
+  }]
+}

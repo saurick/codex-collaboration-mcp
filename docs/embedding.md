@@ -17,7 +17,7 @@ npm ci --ignore-scripts
 
 ## 一个最小的只读服务
 
-按[配置说明](installation.md#repository-config)准备私有配置，先在本机生成快照。将下列代码保存为项目中的 `server.mjs`，让客户端通过 `node server.mjs /absolute/path/to/repository.json` 启动。示例保留七个工具。省略 `history` 参数即可只注册快照、搜索、原文和本地差异四个工具。
+按[配置说明](installation.md#repository-config)准备私有配置，先在本机生成快照。将下列代码保存为项目中的 `server.mjs`，让客户端通过 `node server.mjs /absolute/path/to/repository.json` 启动。示例只演示 Git 基础查询与历史，共七个工具。省略 `history` 参数即可只注册快照、搜索、原文和本地差异四个工具。
 
 ```js
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -27,6 +27,7 @@ import {
 } from "codex-collaboration-mcp";
 
 const config = loadConfig(process.argv[2]);
+if (config.mode !== "git") throw new Error("This example requires Git.");
 const selectSnapshot = snapshotSelector(config);
 selectSnapshot();
 const server = new McpServer({ name: "project-source", version: "1.0.0" });
@@ -41,6 +42,19 @@ await server.connect(new StdioServerTransport());
 
 ## 项目扩展
 
+```mermaid
+flowchart TB
+  P["宿主策略 · 路径 / 凭据 / 审批"] --> M["快照管理器"]
+  M --> S["活动版本与评审固定列表"]
+  S --> T["只读工具注册"]
+  T --> G["基础与历史"]
+  T --> V["变更索引与对账"]
+  T --> R["可选远端查询"]
+  M --> W["本机查看器与回执"]
+```
+
+通用 Git CLI 在基础和历史之外调用 `registerReviewTools(api)`。宿主可单独选择模块，保留自己的项目名、许可范围和启动器。
+
 | 入口 | 责任和使用条件 |
 | --- | --- |
 | `codex-collaboration-mcp` | 加载配置、捕获通用快照、选择快照、查询历史和注册工具 |
@@ -48,6 +62,11 @@ await server.connect(new StdioServerTransport());
 | `codex-collaboration-mcp/files` | 校验私有目录、只读文件、快照清单、相对路径和内容摘要 |
 | `codex-collaboration-mcp/capture` | 提供工作区捕获、凭据扫描、封存及读回校验，供使用独立启用流程的宿主调用 |
 | `codex-collaboration-mcp/git` | 供本机可信代码读取 Git 对象、属性和记录。命令与参数由宿主构造 |
+| `codex-collaboration-mcp/lifecycle` | `createSnapshotManager({ allows, loadSnapshot, scanPolicy })` 返回 capture、activate、revoke。用 `activeSelector(state, loadSnapshot)` 每次核对活动指针与固定列表 |
+| `codex-collaboration-mcp/review` | `registerReviewTools(api)` 注册索引、批读和对账。用 `reviewOverview(snapshot)` 给查看器生成摘要 |
+| `codex-collaboration-mcp/gitlab` | `loadGitLab(state)` 读取私有设置。注册时传入活动选择器和路径校验，并把实际名称加入 extraTools |
+| `codex-collaboration-mcp/receipts` | `createReceiptRecorder` 共用记录和复核。宿主提供计划、候选、环境、快照与测试结果解析器 |
+| `codex-collaboration-mcp/tunnel` | 校验本机进程、健康、近期轮询与空闲条件。启动、授权和凭据沿用宿主流程 |
 
 ### 绑定快照和额外工具
 
@@ -77,7 +96,7 @@ register("first_line", "读取首行", "读取一个已获准文件的首行", {
 3. 在扫描后重新执行 `verify()`，从剩余的 `rows` 构造清单。用 `sealSnapshot(stage, manifest)` 封存，以返回的摘要命名快照目录。用 `loadSnapshot(root, { allows, scopeId })` 和 `verifyPayload(root, manifest.files)` 核对清单和内容。清单中的 `scopeId` 必须与读取配置一致。通用配置将仓库和允许路径绑定到该摘要。已有独立授权规则且清单无此字段的宿主必须逐项核对路径，不能混用两类快照。
 4. 校验通过后，按项目的并发控制和审批流程原子启用。失败时保留原版本，清理本次未发布的草稿。扫描规则或授权变化后重新验证，避免沿用旧条件下的扫描结果。
 
-使用 `/files` 导出的 `patchPath(layer, file, entry)` 定位补丁。文件与目录冲突时，删除项的 `separateRemoval` 指示独立存储；未带标记的既有清单仍指向原位置。自定义扫描例外应按实际存储路径严审。涉及导出范围的属性冲突由公共 Git 读取层统一拒绝。
+使用 `/files` 导出的 `patchPath(layer, file, entry)` 定位补丁。文件与目录冲突时，删除项的 `separateRemoval` 指示独立存储。未带标记的既有清单仍指向原位置。自定义扫描例外应按实际存储路径严审。涉及导出范围的属性冲突由公共 Git 读取层统一拒绝。
 
 ## 升级与回退
 

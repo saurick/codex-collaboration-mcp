@@ -1,6 +1,6 @@
 {
   "name": "codex-collaboration-mcp",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,16 +13,16 @@
     "@modelcontextprotocol/sdk": "1.32.2",
     "zod": "4.6.7"
   },
-  "description": "Read repository source, staged and working diffs, and Git history through a scoped MCP snapshot.",
+  "description": "Share selected Git or folder snapshots with read-only MCP tools and coordinate Codex with ChatGPT.",
   "bin": {
     "codex-collaboration-mcp": "bin/codex-collaboration-mcp.mjs"
   },
   "files": [
     "bin/",
     "lib/",
-    "docs/installation.md",
-    "docs/collaboration.md",
-    "docs/embedding.md",
+    "docs/",
+    "plugin/",
+    ".agents/plugins/marketplace.json",
     "npm-shrinkwrap.json"
   ],
   "exports": {
@@ -30,6 +30,11 @@
     "./capture": "./lib/capture.mjs",
     "./files": "./lib/policy.mjs",
     "./git": "./lib/git-objects.mjs",
-    "./viewer": "./lib/visualization/snapshot-view.mjs"
+    "./viewer": "./lib/visualization/snapshot-view.mjs",
+    "./review": "./lib/change-review.mjs",
+    "./lifecycle": "./lib/lifecycle.mjs",
+    "./gitlab": "./lib/gitlab.mjs",
+    "./receipts": "./lib/receipts.mjs",
+    "./tunnel": "./lib/tunnel-health.mjs"
   }
 }

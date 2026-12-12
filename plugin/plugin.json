@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "codex-collaboration",
+  "version": "2.0.0",
+  "description": "让 Codex 与 ChatGPT 协作。按需接入只读文件夹或 Git 快照，也能只讨论问题。",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Codex Collaboration",
+        "shortDescription": "选择共享范围，静默核验版本，请 ChatGPT 参与评审与验收。",
+        "category": "Developer Tools"
+      }
+    }
+  }
+}

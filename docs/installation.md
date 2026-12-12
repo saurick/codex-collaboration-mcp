@@ -24,7 +24,7 @@ shasum -a 256 "$archive" > "$archive.sha256"
 分发时提供压缩包和校验文件。将两者放在同一目录，按实际文件名设置 `archive`。从可信来源核对摘要，校验成功后再安装。Linux 也可用 `sha256sum -c`。
 
 ```sh
-archive=codex-collaboration-mcp-1.1.0.tgz
+archive=codex-collaboration-mcp-1.2.0.tgz
 shasum -a 256 -c "$archive.sha256"
 mcp_install="$HOME/.local/share/codex-repository-mcp"
 npm install --ignore-scripts --prefix "$mcp_install" "./$archive"
@@ -106,6 +106,8 @@ mcp_snapshot_id=$(printf '%s\n' "$mcp_receipt" | node -e 'process.stdout.write(J
 - 共享对象是获准的常规 UTF-8 文件。排除隐藏路径、凭据目录与常见密钥文件、链接、二进制和超限文件。单文件上限 8 MiB，单补丁上限 20 MiB，单快照文本总量上限 160 MiB。凭据扫描命中的文件及关联补丁会一起排除。
 - 源码和工作区补丁使用原始文件字节。Git 的重命名表现为删除和新增，合并提交以第一父提交为基线，根提交以空树为基线。历史只返回从快照 HEAD 可达、路径和内容均获准的资料。
 - 成功的原文和逐文件差异结果带有整个文件或补丁的 `sha256`。截断时各段沿用同一个摘要。工具级错误带有 `isError` 和错误码，批读时逐项检查 `error`。
-- 续读使用工具返回的 `nextStartLine` 和 `nextStartColumn`。提交列表可能返回空页和 `nextCursor`，继续读取该页游标。服务重启后从第一页重新查询。
+- 首次 `repo_snapshot` 返回 `snapshotKind`、`capturedAt` 和 `tools`。传完整 `expectedHead` 时由 `headMatches` 核对基线，省略时值为 null。相同 HEAD 仍可能对应不同的工作区；快照 ID 以本轮本机回执为准。
+- 正文用 `nextStartLine` 和 `nextStartColumn` 续读。搜索结果、提交和补丁清单返回 `nextCursor` 时，在同一快照沿用原条件，把该值传作 `cursor`。历史每次最多检查每笔提交的 16 个候选路径，可返回空页和续查游标。读取提交原文若返回 `pendingVisibility`，先用该游标确认可读性，再按行列续读。游标只在本服务进程有效，失效后从第一页重新查询。
+- 影响获准路径的 Git 属性规则有冲突时，先解决冲突再采集。文件和同名目录互换时，删除与新增各自保留补丁。
 - 快照准备失败时，原启用版本可继续读。检查私有配置、目录权限、Git 版本和扫描器。遇到 Git 或工作文件正在修改，等写入完成后重试。若捕获进程中断，确认该状态目录没有捕获进程后再清除空的 `.capture-lock` 并重试。
 - 快照目录包含获准文件的完整私有副本。按需要在本机保留固定版本。清理旧版本前先确认当前和固定会话使用的快照 ID。

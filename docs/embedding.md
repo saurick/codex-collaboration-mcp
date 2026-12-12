@@ -66,7 +66,7 @@ register("first_line", "读取首行", "读取一个已获准文件的首行", {
 
 `register` 校验输入并核对所选快照。处理函数返回普通对象或解析为对象的 Promise。响应的 `snapshotId` 来自实际选择结果。顶层 `error` 会标记为工具错误。批量请求的单项失败保留在对应条目。抛出的异常按 `SNAPSHOT_READ_FAILED` 返回，避免向客户端透传本机诊断。
 
-`registerRepositoryTools` 还接受本机指定的 `ripgrep` 路径和分页起点上限 `maxOffset`。它返回的 `range`、`readDiff`、`lineSlice` 和 `reply` 供扩展复用行列、续读和结果格式。
+`registerRepositoryTools` 还接受本机指定的 `ripgrep` 路径和分页起点上限 `maxOffset`。通过 `register` 注册的工具会自动列入 `repo_snapshot.tools`。独立注册的扩展可以将实际名称加入 `extraTools` 数组。它返回的 `range`、`readDiff`、`lineSlice` 和 `reply` 供扩展复用行列、续读和结果格式。
 
 ### 独立管理快照
 
@@ -76,6 +76,8 @@ register("first_line", "读取首行", "读取一个已获准文件的首行", {
 2. 用同一组选项调用 `scannerVersion(options)` 和 `scanSnapshot(stage, rows, options)`。扫描会移除命中的整个文件和关联补丁，复扫通过后返回 `withheld` 和 `exemptCount`。将 `withheld.length` 记入 `excluded.secretScan`。默认不豁免命中。项目确有特定误报时，`isExempt(stage, finding)` 只对可独立核实的命中返回 `true`。历史读取用 `historyReader(repo, options)` 传相同规则。
 3. 在扫描后重新执行 `verify()`，从剩余的 `rows` 构造清单。用 `sealSnapshot(stage, manifest)` 封存，以返回的摘要命名快照目录。用 `loadSnapshot(root, { allows, scopeId })` 和 `verifyPayload(root, manifest.files)` 核对清单和内容。清单中的 `scopeId` 必须与读取配置一致。通用配置将仓库和允许路径绑定到该摘要。已有独立授权规则且清单无此字段的宿主必须逐项核对路径，不能混用两类快照。
 4. 校验通过后，按项目的并发控制和审批流程原子启用。失败时保留原版本，清理本次未发布的草稿。扫描规则或授权变化后重新验证，避免沿用旧条件下的扫描结果。
+
+使用 `/files` 导出的 `patchPath(layer, file, entry)` 定位补丁。文件与目录冲突时，删除项的 `separateRemoval` 指示独立存储；未带标记的既有清单仍指向原位置。自定义扫描例外应按实际存储路径严审。涉及导出范围的属性冲突由公共 Git 读取层统一拒绝。
 
 ## 升级与回退
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -192,6 +192,8 @@ test("preserves pinned versions and rejects scope changes or corrupt payloads", 
   chmodSync(data, 0o400);
   const tamper = await call(updated, "read_source", { snapshotId: narrower.snapshotId, files: [{ path: f.file }] });
   assert.equal(tamper.error, "SNAPSHOT_READ_FAILED");
+  const search = await call(updated, "search_source", { snapshotId: narrower.snapshotId, query: "limit = 31" });
+  assert.equal(search.error, "SNAPSHOT_READ_FAILED");
 });
 
 test("keeps the repository byte limit independent of internal source and patch prefixes", async (t) => {
@@ -208,4 +210,150 @@ test("keeps the repository byte limit independent of internal source and patch p
   assert.match(patch.text, /\+permitted/u);
   const { sources } = await call(client, "repo_snapshot", { view: "source", snapshotId });
   assert.ok(!sources.includes(file + "x"));
+});
+
+test("reports baseline checks and resumes a literal search without losing lines or changing scope", async (t) => {
+  const f = setup(t);
+  f.write("src/matches.txt", "need.le\nneed.le\nneed.le\n");
+  f.write("src/more.txt", "need.le\n");
+  const { snapshotId } = snapshot(f);
+  const client = await connect(t, f);
+  const meta = await call(client, "repo_snapshot", { expectedHead: f.head });
+  assert.equal(meta.headMatches, true);
+  assert.equal(meta.snapshotKind, "worktree");
+  assert.deepEqual(meta.tools.sort(), readTools);
+  assert.equal((await call(client, "repo_snapshot", { expectedHead: f.first })).headMatches, false);
+  assert.equal((await call(client, "repo_snapshot")).headMatches, null);
+  const input = { snapshotId, query: "need.le", limit: 2 };
+  const first = await call(client, "search_source", input);
+  assert.equal(first.truncationReason, "RESULT_LIMIT");
+  const cursor = first.nextCursor;
+  assert.ok(cursor);
+  for (const mismatch of [{ query: "other" }, { pathPrefix: "src" }]) {
+    assert.equal((await call(client, "search_source", { ...input, cursor, ...mismatch })).error, "SEARCH_CURSOR_INVALID");
+  }
+  const last = await call(client, "search_source", { ...input, cursor });
+  assert.equal(last.truncated, false);
+  assert.deepEqual([...first.matches, ...last.matches].map(({ path, line }) => [path, line]),
+    [["src/matches.txt", 1], ["src/matches.txt", 2], ["src/matches.txt", 3], ["src/more.txt", 1]]);
+  f.write("src/more.txt", "changed\n");
+  const changed = snapshot(f);
+  assert.equal((await call(client, "search_source", { ...input, cursor, snapshotId: changed.snapshotId })).error,
+    "SEARCH_CURSOR_INVALID");
+});
+
+test("a shared change after sixteen withheld entries is reachable from all history queries", async (t) => {
+  const f = setup(t);
+  const visible = "src/zz.js";
+  const binary = Array.from({ length: 16 }, (_, i) => "src/a" + i + ".js");
+  f.git(["commit", "-qm", "baseline for pagination"]);
+  for (const file of binary) f.write(file, Buffer.from([0, 1]));
+  f.write(visible, "public change\n");
+  f.git(["add", "--", ...binary, visible]);
+  f.git(["commit", "-qm", "mixed commit"]);
+  const sha = f.git(["rev-parse", "HEAD"]);
+  for (const file of binary) f.write(file, "text again\n");
+  f.git(["add", "--", ...binary]);
+  f.git(["commit", "-qm", "restore text"]);
+  const { snapshotId } = snapshot(f);
+  const client = await connect(t, f);
+  const history = await call(client, "list_commits", { snapshotId });
+  assert.deepEqual(history.commits, []);
+  assert.equal(history.truncated, true);
+  const next = await call(client, "list_commits", { snapshotId, cursor: history.nextCursor });
+  assert.equal(next.commits[0].sha, sha);
+  assert.equal(next.commits[0].path, visible);
+  assert.equal(next.commits[0].subject, undefined);
+  const page = await call(client, "read_commit_diff", { snapshotId, sha });
+  assert.deepEqual(page.files, []);
+  assert.equal(page.sha, undefined);
+  const diff = await call(client, "read_commit_diff", { snapshotId, sha, cursor: page.nextCursor });
+  assert.deepEqual(diff.files, [{ path: visible, status: "added" }]);
+  assert.equal(diff.truncated, false);
+  const input = { snapshotId, sha, path: f.file };
+  const pending = await call(client, "read_commit_source", input);
+  assert.equal(pending.pendingVisibility, true);
+  assert.equal(pending.text, undefined);
+  assert.equal((await call(client, "read_commit_source", { ...input, cursor: pending.nextCursor })).text, f.code(23));
+  assert.equal((await call(client, "read_commit_source", { ...input, cursor: page.nextCursor })).error, "HISTORY_CURSOR_INVALID");
+});
+
+test("captures both directions of a file and directory swap in both layers", async (t) => {
+  const f = setup(t);
+  const a = "src/module.js";
+  const b = "src/group.js";
+  f.write(a, "file A\n");
+  f.write(b + "/child.js", "child B\n");
+  f.git(["add", "--", a, b]);
+  f.git(["commit", "-qm", "before swap"]);
+  const remove = (file) => rmSync(path.join(f.repositoryRoot, file), { recursive: true });
+  remove(a);
+  remove(b);
+  f.write(a + "/child.js", "child A\n");
+  f.write(b, "file B\n");
+  f.git(["add", "--", a, b]);
+  remove(a);
+  remove(b);
+  f.write(a, "file A again\n");
+  f.write(b + "/child.js", "child B again\n");
+  const { snapshotId } = snapshot(f);
+  const client = await connect(t, f);
+  for (const [file, staged, working] of [
+    [a, "-file A", "+file A again"], [a + "/child.js", "+child A", "-child A"],
+    [b, "+file B", "-file B"], [b + "/child.js", "-child B", "+child B again"],
+  ]) {
+    for (const [layer, line] of [["staged", staged], ["working", working]]) {
+      const patch = await call(client, "read_diff", { snapshotId, layer, path: file });
+      assert.ok(patch.text?.includes(line), JSON.stringify({ file, layer, line, patch }));
+      assert.equal(patch.sha256, digest(patch.text));
+    }
+  }
+});
+
+test("unresolved attribute rules block related captures and preserve the active snapshot", (t) => {
+  const f = setup(t);
+  snapshot(f);
+  const oid = f.git(["rev-parse", "HEAD:.gitattributes"]);
+  const conflict = (file) => execFileSync("git", ["-c", "diff.autoRefreshIndex=false", "update-index", "--index-info"], {
+    cwd: f.repositoryRoot, env: { PATH: process.env.PATH, GIT_OPTIONAL_LOCKS: "0" },
+    input: "0 " + "0".repeat(oid.length) + "\t" + file + "\n100644 " + oid + " 2\t" + file + "\n",
+  });
+  conflict("unshared/.gitattributes");
+  const before = snapshot(f);
+  assert.equal(before.head, f.head);
+  for (const file of ["src/.gitattributes", ".gitattributes"]) {
+    conflict(file);
+    const result = spawnSync(process.execPath, [cli, "snapshot", f.configPath], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Gitattributes sharing rule/u);
+    assert.equal(readFileSync(path.join(f.stateDirectory, "active"), "utf8").trim(), before.snapshotId);
+    f.git(["update-index", "--force-remove", "--", file]);
+  }
+});
+
+test("a historical file patch cannot include children of a same-named directory", async (t) => {
+  const f = setup(t);
+  const file = "src/swap";
+  f.write(file, "parent\n");
+  f.write(".gitattributes", file + "/child.js export-ignore\n");
+  f.git(["add", file, ".gitattributes"]);
+  f.git(["commit", "-qm", "initial file"]);
+  rmSync(path.join(f.repositoryRoot, file));
+  f.write(file + "/child.js", "excluded descendant\n");
+  f.git(["add", file]);
+  f.git(["commit", "-qm", "to directory"]);
+  const removed = f.git(["rev-parse", "HEAD"]);
+  rmSync(path.join(f.repositoryRoot, file), { recursive: true });
+  f.write(file, "parent again\n");
+  f.git(["add", file]);
+  f.git(["commit", "-qm", "to file"]);
+  const { snapshotId, head } = snapshot(f);
+  const client = await connect(t, f);
+  for (const [sha, status] of [[removed, "deleted"], [head, "added"]]) {
+    const patch = await call(client, "read_commit_diff", { snapshotId, sha, path: file });
+    assert.equal(patch.status, status);
+    assert.match(patch.text, /parent/u);
+    assert.doesNotMatch(patch.text, /child\.js|excluded descendant/u);
+    assert.equal(patch.sha256, digest(patch.text));
+  }
 });

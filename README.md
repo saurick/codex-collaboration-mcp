@@ -32,7 +32,7 @@ node bin/codex-collaboration-mcp.mjs visualize "$config" ./snapshot-view.html
 node /absolute/path/to/bin/codex-collaboration-mcp.mjs serve /absolute/path/to/repository.json
 ```
 
-连接后先调用 `repo_snapshot`，确认客户端读到预期版本。工作区有变化时重新执行 `snapshot`。需要复核旧版本时，可在 `serve` 的最后指定完整快照 ID。
+连接后先调用 `repo_snapshot`，核对快照类型、采集时间、工具清单和基线。可以传完整的 `expectedHead` 核对基线，未提交内容还需对照本次采集的快照 ID。工作区有变化时重新执行 `snapshot`。需要复核旧版本时，可在 `serve` 的最后指定完整快照 ID。
 
 ## 可以查什么
 

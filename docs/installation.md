@@ -8,6 +8,8 @@
 - 支持 `git check-attr --source` 的 Git。使用有提交的完整非裸工作区。
 - PATH 中可用的 `diff`、`rg`（ripgrep）、`gitleaks`（支持 `gitleaks dir`）。Git、扫描器和客户端都从自己信任的发行渠道安装。
 
+<a id="install-cli"></a>
+
 ## 1. 安装 CLI
 
 在下载的源码仓库内运行以下命令。依赖由 `npm-shrinkwrap.json` 固定，`npm pack` 生成包含同一份锁文件的安装包。
@@ -15,21 +17,24 @@
 ```sh
 npm ci --ignore-scripts
 npm test
-npm pack --ignore-scripts
-shasum -a 256 codex-collaboration-mcp-1.0.0.tgz > codex-collaboration-mcp-1.0.0.tgz.sha256
+archive="$(npm pack --ignore-scripts --silent)"
+shasum -a 256 "$archive" > "$archive.sha256"
 ```
 
-分发时提供压缩包和校验文件。将两者放在同一目录，先校验，再安装到自己的目录。Linux 也可用 `sha256sum -c`。
+分发时提供压缩包和校验文件。将两者放在同一目录，按实际文件名设置 `archive`。从可信来源核对摘要，校验成功后再安装。Linux 也可用 `sha256sum -c`。
 
 ```sh
-shasum -a 256 -c codex-collaboration-mcp-1.0.0.tgz.sha256
+archive=codex-collaboration-mcp-1.1.0.tgz
+shasum -a 256 -c "$archive.sha256"
 mcp_install="$HOME/.local/share/codex-repository-mcp"
-npm install --ignore-scripts --prefix "$mcp_install" ./codex-collaboration-mcp-1.0.0.tgz
+npm install --ignore-scripts --prefix "$mcp_install" "./$archive"
 mcp_cli="$mcp_install/node_modules/.bin/codex-collaboration-mcp"
 "$mcp_cli" --help
 ```
 
-也可从源码直接运行 `node bin/codex-collaboration-mcp.mjs`。压缩包适合分发 CLI，配置、连接凭据和快照由使用者自行准备。
+也可从源码直接运行 `node bin/codex-collaboration-mcp.mjs`。已有项目服务可以[按固定版本安装公共核心](embedding.md)。压缩包适合分发 CLI，配置、连接凭据和快照由使用者自行准备。
+
+<a id="repository-config"></a>
 
 ## 2. 配置一个仓库及可读范围
 
@@ -94,10 +99,13 @@ mcp_snapshot_id=$(printf '%s\n' "$mcp_receipt" | node -e 'process.stdout.write(J
 | 已提交版本 | `list_commits` → `read_commit_diff`、`read_commit_source` | 同一个完整提交 SHA 的本地 Git 补丁和文件原文 |
 | 共享范围 | 请求一个未列入 `allowPaths` 的路径 | 返回不可读取 |
 
+<a id="limits"></a>
+
 ## 读取规则和故障处理
 
 - 共享对象是获准的常规 UTF-8 文件。排除隐藏路径、凭据目录与常见密钥文件、链接、二进制和超限文件。单文件上限 8 MiB，单补丁上限 20 MiB，单快照文本总量上限 160 MiB。凭据扫描命中的文件及关联补丁会一起排除。
 - 源码和工作区补丁使用原始文件字节。Git 的重命名表现为删除和新增，合并提交以第一父提交为基线，根提交以空树为基线。历史只返回从快照 HEAD 可达、路径和内容均获准的资料。
+- 成功的原文和逐文件差异结果带有整个文件或补丁的 `sha256`。截断时各段沿用同一个摘要。工具级错误带有 `isError` 和错误码，批读时逐项检查 `error`。
 - 续读使用工具返回的 `nextStartLine` 和 `nextStartColumn`。提交列表可能返回空页和 `nextCursor`，继续读取该页游标。服务重启后从第一页重新查询。
 - 快照准备失败时，原启用版本可继续读。检查私有配置、目录权限、Git 版本和扫描器。遇到 Git 或工作文件正在修改，等写入完成后重试。若捕获进程中断，确认该状态目录没有捕获进程后再清除空的 `.capture-lock` 并重试。
 - 快照目录包含获准文件的完整私有副本。按需要在本机保留固定版本。清理旧版本前先确认当前和固定会话使用的快照 ID。

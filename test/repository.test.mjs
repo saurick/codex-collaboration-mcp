@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { buildFixture, removeFixture } from "./fixture.mjs";
-import { writeSnapshotView } from "../lib/visualization/snapshot-view.mjs";
+import { writeSnapshotView } from "codex-collaboration-mcp/viewer";
 
 const cli = fileURLToPath(new URL("../bin/codex-collaboration-mcp.mjs", import.meta.url));
 const readTools = [
@@ -81,6 +81,7 @@ test("publishes a scoped snapshot with source, two diff layers and commit histor
   assert.match(working.text, /-export const limit = 23;\n\+export const limit = 29;/u);
   const newPatch = await call(client, "read_diff", { snapshotId, path: "src/note.txt", layer: "working" });
   assert.equal(newPatch.status, "untracked");
+  assert.equal(newPatch.sha256, digest(newPatch.text));
   assert.match(newPatch.text, /\+Only in the working tree/u);
 
   const commitments = await call(client, "list_commits", { snapshotId, limit: 1 });
@@ -191,4 +192,20 @@ test("preserves pinned versions and rejects scope changes or corrupt payloads", 
   chmodSync(data, 0o400);
   const tamper = await call(updated, "read_source", { snapshotId: narrower.snapshotId, files: [{ path: f.file }] });
   assert.equal(tamper.error, "SNAPSHOT_READ_FAILED");
+});
+
+test("keeps the repository byte limit independent of internal source and patch prefixes", async (t) => {
+  const f = setup(t);
+  const file = "src/" + "a".repeat(190) + "/" + "b".repeat(200) + "/a.js";
+  assert.equal(Buffer.byteLength(file), 400);
+  f.write(file, "permitted\n");
+  f.write(file + "x", "outside the byte limit\n");
+  const { snapshotId } = snapshot(f);
+  const client = await connect(t, f);
+  const source = await call(client, "read_source", { snapshotId, files: [{ path: file }] });
+  assert.equal(source.files[0].text, "permitted\n");
+  const patch = await call(client, "read_diff", { snapshotId, path: file, layer: "working" });
+  assert.match(patch.text, /\+permitted/u);
+  const { sources } = await call(client, "repo_snapshot", { view: "source", snapshotId });
+  assert.ok(!sources.includes(file + "x"));
 });

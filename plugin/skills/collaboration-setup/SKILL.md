@@ -21,16 +21,25 @@ description: 为 Codex 和 ChatGPT 安装或升级协作工具，选择纯讨论
 
 1. 在已授权的私有外部目录中操作。用 Codex CLI 的 `plugin marketplace list` 和 `plugin list --json` 查明来源，核对用户信任的仓库和完整 SHA。优先沿用已验证的同版本安装。使用本 Skill 的 [安装脚本](scripts/setup.mjs) 时把 `setup` 设为该文件的绝对路径，`prefix` 是不存在的新目录，父目录已创建。CLI 要求 Node 22+，macOS 或 Linux。
 2. 按实际模式运行下列命令。变量 `cfg`、`source_root` 使用绝对路径。`allowed` 仅代表一条已批准相对路径，多条时逐项带引号传入。已有配置跳过 init。doctor 缺依赖时只补当前模式的缺项，不能停用扫描或改用更宽权限。
-3. 读回 `snapshotId`、`head`、`excluded`，检查待分享列表。再用 `probe` 实测 stdio 和读取。对 Git 可追加实际完整基线 SHA。需要仅提交的评审版本时，在已有授权活动快照上追加 `snapshot "$cfg" --for-review --committed`，用返回的新 ID 取证。工作区版仍可被默认连接读取，若只授权提交内容，使用隔离的干净副本及固定服务。
+3. 读回 `snapshotId`、`head`、`excluded`，检查待分享列表。再用 `probe` 实测 stdio 和读取。Git 同时传独立核实的完整基线 SHA，要求 `headMatches=true`。文件评审须核对 `ready=true` 和 `sourceRead=true`，只有删除补丁时不能宣称文件试读成功。需要仅提交的评审版本时，在已有授权活动快照上追加 `snapshot "$cfg" --for-review --committed`，用返回的新 ID 取证。工作区版仍可被默认连接读取，若只授权提交内容，使用隔离的干净副本及固定服务。
 4. 只在获准把此配置暴露给当前 Codex 配置下的会话时，执行 `node "$setup" register "$prefix" collab-demo "$cfg"`。名称按项目替换。卸载用相同参数把 register 换成 unregister。只给网页 Chat 使用时跳过此步骤。
 
 ```sh
+(
+set -eu
 node "$setup" install "$prefix" "$sha"
 cli="$prefix/node_modules/.bin/codex-collaboration-mcp"
 "$cli" doctor "$mode"
 "$cli" init "$cfg" "$mode" "$source_root" "$allowed"
-"$cli" snapshot "$cfg" --for-review
-"$cli" probe "$cfg" "$snapshot_id"
+receipt=$("$cli" snapshot "$cfg" --for-review)
+snapshot_id=$(node -p 'JSON.parse(process.argv[1]).snapshotId' "$receipt")
+if [ "$mode" = git ]; then
+  head=$(GIT_OPTIONAL_LOCKS=0 git -C "$source_root" rev-parse --verify HEAD)
+  "$cli" probe "$cfg" "$snapshot_id" "$head"
+else
+  "$cli" probe "$cfg" "$snapshot_id"
+fi
+)
 ```
 
 ## 连接网页 / ChatGPT

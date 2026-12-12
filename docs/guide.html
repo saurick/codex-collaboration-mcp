@@ -28,6 +28,9 @@ h1{letter-spacing:-1.6px;line-height:1.25;font-size:clamp(34px,3.3vw,52px);margi
 .map svg{width:100%;height:auto}.map text{font:600 16px -apple-system,"PingFang SC",sans-serif;fill:#102c37}.map .caption{font-size:14px;fill:#385969}.map .arc{fill:none;stroke:#08786d;stroke-width:2}
 section{scroll-margin-top:22px}.row h2,h2{font-size:23px;line-height:1.4;letter-spacing:-.4px}
 .row small,.guide-note{color:var(--muted)}
+.onboard{border:1px solid var(--sea);padding:7px 15px;border-radius:9px;line-height:1.5;color:var(--sea);font-weight:650;font-size:15px}
+.onboard:hover{background:#e4f3ef}
+.onboard:before{content:"↗";margin-right:5px}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0 22px}
 .modes button{position:relative;gap:16px;padding:21px 20px;background:#fff;border:1px solid var(--line);border-radius:15px;transition:background .16s,border-color .16s}
 .modes button:hover{border-color:#58a698}
@@ -72,7 +75,7 @@ footer{display:flex;justify-content:space-between;gap:16px;color:var(--muted);fo
 [hidden]{display:none!important}
 @media(max-width:1100px){.hero{grid-template-columns:1fr 40%;gap:16px}.modes button{padding:19px 12px;gap:10px}.icon{width:38px;height:38px}.modes small{font-size:13px}.modes button:after{right:10px;top:10px}.route>div{padding:22px}.chain{gap:22px}.node:not(:last-child):after{right:-20px}}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.map{display:none}.modes{gap:10px}.modes button{align-items:flex-start;flex-direction:column;padding:14px}.route{grid-template-columns:1fr}.chain{grid-template-columns:1fr 1fr}.node:nth-child(2):after{display:none}.bar{flex-wrap:wrap}nav{gap:14px}.mode-title{font-size:17px}}
-@media(max-width:610px){.bar{padding:15px 0 11px;gap:10px}.brand{font-size:17px}nav{width:100%;justify-content:space-between;font-size:14px}.hero{padding:26px 0}h1{font-size:31px;letter-spacing:-.6px}.intro{font-size:15px}.modes{grid-template-columns:1fr;margin:12px 0 16px}.modes button{gap:13px;flex-direction:row;align-items:center;padding:13px 15px}.modes button:after{top:calc(50% - 9px);right:16px}.modes small{font-size:14px}.row h2,h2{font-size:20px}.route>div{padding:21px 17px}.row{flex-wrap:wrap;gap:6px}.chain{grid-template-columns:1fr;gap:15px}.node:after{display:none}.node{padding:14px 16px}.case-title{gap:8px}.copy{padding:5px 10px}.switch{gap:20px}.stamp{font-size:13px}pre.prose{font-size:16px}.row .guide-note{width:100%}footer{flex-wrap:wrap}}
+@media(max-width:610px){.onboard{width:100%;text-align:center;padding:10px;margin:4px 0 2px;background:var(--sea);color:white}.onboard:hover{background:#075f57}.bar{padding:15px 0 11px;gap:10px}.brand{font-size:17px}nav{width:100%;justify-content:space-between;font-size:14px}.hero{padding:26px 0}h1{font-size:31px;letter-spacing:-.6px}.intro{font-size:15px}.modes{grid-template-columns:1fr;margin:12px 0 16px}.modes button{gap:13px;flex-direction:row;align-items:center;padding:13px 15px}.modes button:after{top:calc(50% - 9px);right:16px}.modes small{font-size:14px}.row h2,h2{font-size:20px}.route>div{padding:21px 17px}.row{flex-wrap:wrap;gap:6px}.chain{grid-template-columns:1fr;gap:15px}.node:after{display:none}.node{padding:14px 16px}.case-title{gap:8px}.copy{padding:5px 10px}.switch{gap:20px}.stamp{font-size:13px}pre.prose{font-size:16px}.row .guide-note{width:100%}footer{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{nav,.copy,footer{display:none}.terminal{background:white;color:var(--ink)}.terminal *{color:var(--ink)!important}.route,.node{break-inside:avoid}details>p{display:block!important}}
 </style>
@@ -80,7 +83,7 @@ footer{display:flex;justify-content:space-between;gap:16px;color:var(--muted);fo
 <body>
 <header>
 <div class="shell bar">
-  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#113541"/><path d="M8 13h17l-5-5M26 21H9l5 5" stroke="#85efd4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Codex Collaboration <span class="version">v2.0</span></div>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#113541"/><path d="M8 13h17l-5-5M26 21H9l5 5" stroke="#85efd4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Codex Collaboration <span class="version">v2.0.1</span></div>
   <nav aria-label="页内导航"><a href="#choose">选择模式</a><a href="#proof">核对结果</a><a href="#fix">排查问题</a></nav>
 </div>
 </header>
@@ -106,7 +109,7 @@ footer{display:flex;justify-content:space-between;gap:16px;color:var(--muted);fo
   </div>
 </section>
 <section id="choose">
-  <div class="row"><h2>你想和 Chat 一起做什么？</h2><small>选择一种模式，查看对应步骤</small></div>
+  <div class="row"><h2>你想和 Chat 一起做什么？</h2><button class="onboard" id="onboard" aria-live="polite">复制安装与接入请求</button></div>
   <div class="modes" role="group" aria-label="协作模式">
     <button data-mode="chat" aria-pressed="false"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 3 21V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3Z"/><path d="M8 9h8m-8 4h5"/></svg></span><span><span class="mode-title">讨论一个问题</span><small>只发文字，无需项目或 MCP</small></span></button>
     <button data-mode="folder" aria-pressed="false"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l3 3h8v11H3Z"/><path d="M3 11h18"/></svg></span><span><span class="mode-title">一起读文档</span><small>普通文件夹，只读指定文本</small></span></button>
@@ -129,7 +132,7 @@ footer{display:flex;justify-content:space-between;gap:16px;color:var(--muted);fo
 </section>
 <section id="fix">
   <h2>遇到问题，先查哪一层？</h2>
-  <details><summary>首次使用，怎样把插件交给 Codex 安装？</summary><p>把仓库地址 https://github.com/saurick/codex-collaboration-mcp 和选好的示例请求交给 Codex。让它核对来源和完整提交，按 README 安装两项 Skill。文件模式再按 installation.md 准备本机服务、专用隧道与网页应用。</p></details>
+  <details><summary>首次使用，怎样把插件交给 Codex 安装？</summary><p>选好模式，点击「复制安装与接入请求」，核对示例中的路径和任务后交给 Codex。让它核对来源和完整提交，按 README 安装两项 Skill。文件模式再按 installation.md 准备本机服务、专用隧道与网页应用。</p></details>
   <details><summary>本机能读取，网页 Chat 找不到应用</summary><p>核对工作区、应用、隧道绑定和最近一次成功轮询，工具有变化时在应用设置刷新。回到同一会话选择正确应用，读回标签。只在能确认目标后发送正式问题。</p></details>
   <details><summary>两个项目内容不同，怎样避免读错？</summary><p>每个项目使用独立的配置文件、状态目录、隧道和应用。按目标核对完整快照 ID。不要在同一隧道轮换目录。更改授权时先停用旧连接，换用新配置，按授权重新核对。</p></details>
   <details><summary>两个版本基线相同，评审结论能复用吗？</summary><p>还需核对快照 ID、差异层、用到的原文与测试环境。同版同范围可沿用原证。版本有变化就复测涉及的部分，续评时带上新的快照 ID。索引覆盖只能说明变更条目已经对账。</p></details>
@@ -140,6 +143,24 @@ footer{display:flex;justify-content:space-between;gap:16px;color:var(--muted);fo
 "use strict";
 const byId = (id) => document.getElementById(id);
 const plugin = "codex plugin marketplace add saurick/codex-collaboration-mcp --ref \"$sha\"\ncodex plugin add codex-collaboration@collaboration-tools";
+const intro = "请核对 https://github.com/saurick/codex-collaboration-mcp 的来源和完整提交号，按 README 安装或复用同版插件。\n\n";
+function fileCommands(kind, paths) {
+  const git = kind === "git";
+  return [
+    "# 首次接入前，设置 cli、cfg、root 三个绝对路径",
+    "(", "set -eu",
+    '"$cli" doctor ' + kind,
+    '"$cli" init "$cfg" ' + kind + ' "$root" ' + paths,
+    ...(git ? ['head=$(GIT_OPTIONAL_LOCKS=0 git -C "$root" rev-parse --verify HEAD)'] : []),
+    'receipt=$("$cli" snapshot "$cfg" --for-review)',
+    "snapshot_id=$(node -p 'JSON.parse(process.argv[1]).snapshotId' \"$receipt\")",
+    'probe_result=$("$cli" probe "$cfg" "$snapshot_id"' + (git ? ' "$head"' : '') + ')',
+    'echo "$probe_result"',
+    "node -e 'const r=JSON.parse(process.argv[1]); if (r.ready !== true || r.sourceRead !== true) process.exit(1)' \"$probe_result\"",
+    ")",
+    "# 文件评审须确认 ready=true 和 sourceRead=true",
+  ].join("\n");
+}
 const modes = {
   chat: {
     title:"直接讨论", stamp:"无需工具", map:"只用获准文字",
@@ -154,8 +175,8 @@ const modes = {
     title:"一起读指定目录", stamp:"3 个只读工具", map:"只读文件夹快照",
     steps:[["挑出要分享的文件","选择非 Git 目录，只允许明确的相对路径。"],["检查快照","核对排除计数和文件清单，复制本次完整快照 ID。"],["请 Chat 查证","核对专用网页应用，请它按行引用原文并说明判断。"]],
     task:"请用 $collaboration-setup 为我指定的普通文件夹接入只读协作，只共享 notes 目录。先核对文件清单和目标应用。\n\n请用 $chat-collaboration 让网页 Chat 找出说明里相互矛盾的两处表述，返回快照 ID、文件路径和行号。",
-    shell:'# 安装 CLI 后设置 cli、cfg、root 三个绝对路径\n"$cli" doctor folder\n"$cli" init "$cfg" folder "$root" notes\n"$cli" snapshot "$cfg" --for-review\n"$cli" probe "$cfg"',
-    verify:"snapshotKind 为 folder，head 为空。\n能列出、搜索和读取指定文件。\n网页 Chat 返回同一 ID 与真实行号，未开放差异与历史工具。",
+    shell:fileCommands("folder", "notes"),
+    verify:"ready=true 且 sourceRead=true，快照 ID 与采集回执一致。\nsnapshotKind 为 folder，head 为空。\n能列出、搜索和读取指定文件。\n网页 Chat 返回同一 ID 与真实行号，未开放差异与历史工具。",
     boundary:"排除隐藏文件、链接和敏感材料。遇到 Git 工作区请切换模式。",
     proof:[["明确路径","确认所选目录与子文件都可共享。"],["本机试读","核对快照、扫描和工具清单。"],["网页取证","核对同一快照下的路径与行号。"],["回到原件","抽查原文和文件摘要是否相同。"]]
   },
@@ -163,20 +184,25 @@ const modes = {
     title:"用同一份代码评审", stamp:"10 个基础工具", map:"只读 Git 快照",
     steps:[["选定仓库与路径","从完整仓库选择可读文件，私有配置放在仓库外。"],["固定版本，静默试读","核对快照 ID、基线提交和差异层。检查通过后再发送。"],["请 Chat 查证，回到本地复验","按需读取补丁和原文，核对覆盖范围。修正后复测相关行为。"]],
     task:"请用 $collaboration-setup 为当前 Git 仓库接入只读协作，只共享 src 和 tests。先核对授权路径与目标应用。\n\n本地测试通过后，用 $chat-collaboration 让网页 Chat 评审未提交改动。请它核对版本和变更索引，附上证据路径与行号。发现问题先在本地复现，再修复和复验。",
-    shell:'# 安装 CLI 后设置 cli、cfg、root 三个绝对路径\n"$cli" doctor git\n"$cli" init "$cfg" git "$root" src tests\n"$cli" snapshot "$cfg" --for-review\n"$cli" probe "$cfg"',
-    verify:"目标工具、完整快照 ID 和预期基线一致。\n全量索引对账 complete=true，另附实际行为证据。\n本地验证无跳过，同一网页会话返回明确验收意见。",
+    shell:fileCommands("git", "src tests"),
+    verify:"ready=true 且 sourceRead=true。\n目标工具、完整快照 ID 和预期基线一致，headMatches=true。\n全量索引对账 complete=true，另附实际行为证据。\n本地验证无跳过，同一网页会话返回明确验收意见。",
     boundary:"只读获准文件和补丁。远端 GitLab 需单独启用，Chat 无权执行本机命令。",
     proof:[["本地验证","记录测试结果、版本与未覆盖项。"],["静默检查","核对隧道状态和 MCP 实际读取。"],["网页取证","读回同一 ID、文件与差异层。"],["对照验收","检查证据、修复问题并复验。"]]
   }
 };
 const tabs = { task:"交给 Codex", shell:"在本机执行", verify:"逐项核对" };
 let mode = "git", tab = "task";
+const modeKey = "codex-collaboration-guide-mode";
+try {
+  const previous = sessionStorage.getItem(modeKey);
+  if (Object.hasOwn(modes, previous)) mode = previous;
+} catch { /* Local file storage may be disabled. The guide still works offline. */ }
 function el(tag, text) { const out = document.createElement(tag); out.textContent = text; return out; }
 function render() {
   for (const btn of document.querySelectorAll("[data-mode]")) btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
   for (const btn of document.querySelectorAll("[data-tab]")) btn.setAttribute("aria-pressed", String(btn.dataset.tab === tab));
   const data = modes[mode];
-  for (const [id, text] of Object.entries({ "route-title":data.title, stamp:data.stamp, "map-text":data.map, "case-title":tabs[tab], example:data[tab], boundary:data.boundary, "copy-label":"复制" })) byId(id).textContent = text;
+  for (const [id, text] of Object.entries({ "route-title":data.title, stamp:data.stamp, "map-text":data.map, "case-title":tabs[tab], example:tab === "task" ? intro + data.task : data[tab], boundary:data.boundary, "copy-label":"复制", onboard:"复制安装与接入请求" })) byId(id).textContent = text;
   byId("example").classList.toggle("prose", tab !== "shell");
   byId("steps").replaceChildren(...data.steps.map(([label, text]) => {
     const item = el("li"); item.append(el("strong",label),el("p",text));return item;
@@ -186,20 +212,31 @@ function render() {
     node.append(stage,el("b",label),el("p",text));return node;
   }));
 }
-for (const btn of document.querySelectorAll("[data-mode]")) btn.onclick = () => { mode = btn.dataset.mode; render(); };
+for (const btn of document.querySelectorAll("[data-mode]")) btn.onclick = () => {
+  mode = btn.dataset.mode;
+  try { sessionStorage.setItem(modeKey, mode); } catch { /* Optional session preference. */ }
+  render();
+};
 for (const btn of document.querySelectorAll("[data-tab]")) btn.onclick = () => { tab = btn.dataset.tab; render(); };
-byId("copy").onclick = async () => {
+byId("copy").onclick = () => copyExample(byId("copy-label"));
+byId("onboard").onclick = () => {
+  tab = "task";
+  render();
+  return copyExample(byId("onboard"));
+};
+async function copyExample(label) {
   const example = byId("example"), text = example.textContent;
   try {
     await navigator.clipboard.writeText(text);
-    if (example.textContent === text) byId("copy-label").textContent = "已复制";
+    if (example.textContent === text) label.textContent = "已复制";
   } catch {
     if (example.textContent !== text) return;
     const range = document.createRange(); range.selectNodeContents(example);
     const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
-    byId("copy-label").textContent = "已选中";
+    label.textContent = "已选中";
+    example.scrollIntoView({ block:"nearest" });
   }
-};
+}
 render();
 </script>
 </body>

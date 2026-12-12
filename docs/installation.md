@@ -61,8 +61,9 @@ cfg="$base/library.json"
 
 ```sh
 cfg="$base/app.json"
+root="$HOME/projects/app"
 "$cli" doctor git
-"$cli" init "$cfg" git "$HOME/projects/app" src tests README.md
+"$cli" init "$cfg" git "$root" src tests README.md
 ```
 
 | 每个独立目标 | 输入 | 约束 |
@@ -78,11 +79,21 @@ cfg="$base/app.json"
 ## 3　生成快照，先在本机验证
 
 ```sh
-"$cli" snapshot "$cfg" --for-review
-"$cli" probe "$cfg"
+(
+set -eu
+receipt=$("$cli" snapshot "$cfg" --for-review)
+snapshot_id=$(node -p 'JSON.parse(process.argv[1]).snapshotId' "$receipt")
+mode=$(node -p 'JSON.parse(process.argv[1]).snapshotKind' "$receipt")
+if [ "$mode" = worktree ]; then
+  head=$(GIT_OPTIONAL_LOCKS=0 git -C "$root" rev-parse --verify HEAD)
+  "$cli" probe "$cfg" "$snapshot_id" "$head"
+else
+  "$cli" probe "$cfg" "$snapshot_id"
+fi
+)
 ```
 
-核对 `snapshotId`、`snapshotKind`、`head`、`excluded` 和文件清单。再用完整 ID 定向验证。Git 可在最后追加基线，例如 `"$cli" probe "$cfg" "$snapshot_id" "$head"`。文件夹仅传 ID。`probe` 启动独立 stdio 子进程核对只读声明、实际工具清单、快照和首个可读文件的摘要，不发 Chat 消息。
+核对 `snapshotId`、`snapshotKind`、`head`、`excluded` 和文件清单。上例按回执类型选择试读方式。文件评审同时要求 `ready=true` 和 `sourceRead=true`。Git 还要 `headMatches=true`。没有可试读的原文时不能宣称文件取证成功。`probe` 启动独立 stdio 子进程核对只读声明、实际工具清单、快照和首个可读文件的摘要，不发 Chat 消息。
 
 | 本机操作 | 默认读取版本 | 显式传入 ID |
 | --- | --- | --- |

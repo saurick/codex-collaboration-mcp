@@ -6,7 +6,7 @@
 
 [![协作指南的 Git 模式。左侧显示操作步骤，右侧可切换示例请求、命令和通过标准。](docs/guide-preview.webp)](docs/guide.html)
 
-> 将 [guide.html](docs/guide.html) 保存到本机，用浏览器打开。切换三种模式，复制示例、查看检查步骤和排错路径。单文件离线运行，不访问你的目录。
+> 将 [guide.html](docs/guide.html) 保存到本机，用浏览器打开。选模式后可直接复制完整安装与接入请求，查看步骤和排错路径。页内只在当前标签页会话记住所选模式。单文件离线运行，不访问你的目录。
 
 <a id="start"></a>
 
@@ -62,7 +62,7 @@ flowchart TB
     H -->|符合标准| J["记录结论与链接"]
 ```
 
-本机 `probe` 会列工具、核对版本，并在有可读文件时试读一行。隧道健康、网页实际取证和验收意见分别核对。通常无需发送「连通吗」。若必须预先取得链接或标题，按[首发例外与异常恢复](docs/collaboration.md#codex-led-review)处理。
+本机 `probe` 会列工具、核对版本，并在有可读文件时试读一行。文件评审要看到 `ready=true` 和 `sourceRead=true`，Git 还要核对 `headMatches=true`。隧道健康、网页实际取证和验收意见分别核对。通常无需发送「连通吗」。若必须预先取得链接或标题，按[首发例外与异常恢复](docs/collaboration.md#codex-led-review)处理。
 
 | 想看什么 | 入口 |
 | --- | --- |

@@ -54,22 +54,36 @@ try {
       await page.screenshot({ path: path.join(output, "guide-preview.png"),
         clip: { x: x - 30, y, width: w + 60, height: Math.ceil(bottom - y + 30) } });
     }
+    assert.ok(await page.locator("#onboard").evaluate((button) => button.getBoundingClientRect().bottom <= innerHeight));
     for (const mode of ["git", "folder", "chat"]) {
       await page.click("[data-mode=" + mode + "]");
       assert.equal(await page.locator(".modes [aria-pressed=true]").getAttribute("data-mode"), mode);
       assert.equal(await page.locator("#steps li").count(), 3);
+      await page.click("#onboard");
+      assert.equal(await page.innerText("#onboard"), width === 1920 ? "已复制" : "已选中");
+      const request = await page.evaluate(() => window.copied || window.getSelection().toString().trim());
+      assert.ok(request.includes("https://github.com/saurick/codex-collaboration-mcp"));
+      assert.equal(request, (await page.innerText("#example")).trim());
+      assert.equal(request.includes("$collaboration-setup"), mode !== "chat");
       for (const tab of ["task", "shell", "verify"]) {
         await page.click("[data-tab=" + tab + "]");
         const text = await page.innerText("#example");
         assert.ok(text.length > 32);
         if (tab === "shell") assert.ok(text.includes(mode === "chat" ? "plugin add" : "doctor " + mode));
         if (tab === "task") assert.ok(text.includes("$chat-collaboration"));
+        if (tab === "shell" && mode !== "chat") {
+          assert.ok(text.includes('probe "$cfg" "$snapshot_id"' + (mode === "git" ? ' "$head"' : "")));
+          assert.ok(text.includes("ready=true") && text.includes("sourceRead=true"));
+          assert.equal(text.includes('"$head"'), mode === "git");
+        }
         await page.click("#copy");
         assert.equal(await page.innerText("#copy-label"), width === 1920 ? "已复制" : "已选中");
         assert.equal(await page.evaluate(() => window.copied || window.getSelection().toString().trim()), text.trim());
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), [mode, tab, width].join(" "));
       }
     }
+    await page.reload();
+    assert.equal(await page.locator(".modes [aria-pressed=true]").getAttribute("data-mode"), "chat");
     for (const row of await page.locator("summary").all()) await row.click();
     assert.equal(await page.locator("details[open]").count(), 4);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

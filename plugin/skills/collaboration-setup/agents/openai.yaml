@@ -1,4 +1,4 @@
 interface:
-  display_name: "Collaboration Setup"
+  display_name: "Bridge Setup"
   short_description: "选择对话、文件夹或 Git 模式，配置隔离的只读协作环境并自检"
   default_prompt: "用 $collaboration-setup 帮我接入协作，先核对共享范围并做静默检查。"

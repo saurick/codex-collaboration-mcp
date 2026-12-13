@@ -36,30 +36,31 @@ async function geometry(page, label) {
   assert.deepEqual(errors, []);
 }
 async function checkArtwork() {
-  const markdown = ["README.md", "docs/installation.md", "docs/collaboration.md", "docs/embedding.md"];
-  const diagrams = markdown.flatMap((file) => [...readFileSync(path.join(root, file), "utf8")
-    .matchAll(/\x60{3}mermaid\n([\s\S]*?)\x60{3}/gu)].map((match) => match[1]));
-  assert.ok(diagrams.length);
   const page = await browser.newPage({offline:true});
-  await page.addScriptTag({ path:path.join(deps,"mermaid/dist/mermaid.min.js") });
-  await page.evaluate(async charts => {
-    window.mermaid.initialize({ startOnLoad:false, securityLevel:"strict" });
-    for (const [i, chart] of charts.entries()) {
-      const {svg} = await window.mermaid.render("diagram"+i,chart);
-      if (!svg.includes("<svg") || svg.includes("Syntax error")) throw Error("Diagram "+i);
-    }
-  },diagrams);
-  const figures = readdirSync(path.join(docs,"figures")).filter(f=>f.endsWith(".svg"));
+  const figures = readdirSync(docs).filter(f=>f.endsWith(".svg"));
+  assert.ok(figures.includes("overview.svg"));
+  const readme = readFileSync(path.join(root,"README.md"),"utf8");
+  const links = Array.from(readme.matchAll(/https:\/\/saurick\.github\.io\/codex-collaboration-mcp\/(#[\w-]+)?/gu), m=>m[1] || "");
+  assert.ok(links.includes(""));
+  for (const hash of new Set(links)) {
+    await page.goto(pathToFileURL(path.join(docs,"index.html")).href+hash);
+    await page.waitForURL(guide+hash);
+    if (hash) assert.equal(await page.locator(`#rail [href="${hash}"][aria-current=page]`).count(),1,hash);
+  }
   for (const file of figures) {
-    await page.goto(pathToFileURL(path.join(docs,"figures",file)).href);
+    await page.goto(pathToFileURL(path.join(docs,file)).href);
     assert.equal(await page.locator("parsererror").count(),0,file);
     const labels=await page.evaluate(()=>[...document.querySelectorAll("svg text")].map(el=>{
       const {x,y,width,height}=el.getBBox();
       return {x,y,width,height};
     }));
     assert.ok(labels.length>=6,file);
+    const {width,height} = await page.evaluate(()=>{
+      const box = document.querySelector("svg").viewBox.baseVal;
+      return {width:box.width,height:box.height};
+    });
     for (const [i,label] of labels.entries()) {
-      assert.ok(label.x>=0 && label.x+label.width<=960 && label.height>0,file);
+      assert.ok(label.x>=0 && label.y>=0 && label.x+label.width<=width && label.y+label.height<=height && label.height>0,file);
       for (const prior of labels.slice(0,i)) {
         const overlap = label.x < prior.x + prior.width && prior.x < label.x + label.width &&
           label.y < prior.y + prior.height && prior.y < label.y + label.height;
@@ -68,7 +69,49 @@ async function checkArtwork() {
     }
   }
   await page.close();
-  console.log("Rendered",diagrams.length,"Mermaid diagrams and",figures.length,"SVG illustrations");
+  console.log("Checked",links.length,"README guide links and",figures.length,"SVG illustrations");
+}
+
+async function checkChannels(page, width) {
+  const cases = {
+    read: { history:"api", cut:"api", image:"web", page:"api" },
+    send: { first:"web", upload:"web", text:"api", model:"web", blocked:"stop" },
+    wait: { pending:"api", lost:"stop", done:"api" },
+    rename: { title:"api", keep:"stop" },
+  };
+  for (const [task, states] of Object.entries(cases)) {
+    await page.click("[data-task="+task+"]");
+    for (const [id,channel] of Object.entries(states)) {
+      const selected = page.locator("[data-case="+id+"]");
+      await selected.click();
+      assert.equal(await selected.getAttribute("aria-pressed"),"true");
+      assert.equal(await page.locator("[data-case][aria-pressed=true]").count(),1);
+      const diagram = page.locator(".route-demo");
+      assert.equal(await diagram.getAttribute("data-channel"),channel);
+      assert.equal(await diagram.locator("li").count(),3);
+      assert.equal(await diagram.locator("li:nth-child(2) .row").innerText(),
+        {api:"内置接口", web:"官方网页", stop:task==="rename"?"不改名":"暂停发送"}[channel]);
+      const text = await diagram.innerText();
+      if (id==="cut") assert.match(text,/maxOutputCharsPerItem/u);
+      if (id==="pending") assert.match(text,/read_thread/u);
+      if (id==="lost") assert.match(text,/不.*重发/u);
+      if (id==="text") assert.match(text,/send_message_to_thread/u);
+      if (id==="history") assert.match(text,/不发消息/u);
+      assert.ok((await page.locator("#preview").textContent()).startsWith("sample-git"));
+      await geometry(page, [width,task,id].join(" "));
+    }
+  }
+  await page.click("#search");
+  await page.fill("#query","send_message_to_thread");
+  await page.locator("#query").press("Enter");
+  await page.locator('[data-case=text][aria-pressed=true]').waitFor();
+  assert.equal(await page.isVisible("#finder"),false);
+  await page.click("[data-case=upload]");
+  await page.click(".mode[data-mode=chat]");
+  await page.locator('[data-channel=stop]').waitFor();
+  await page.click(".mode[data-mode=git]");
+  await page.locator('[data-channel=web]').waitFor();
+  await page.click("[data-task=read]");
 }
 
 async function exercise(page, width, height) {
@@ -140,6 +183,7 @@ async function exercise(page, width, height) {
         assert.equal(await page.locator("#preview b").count(),0);
         await page.click("[data-action=preview]");
         assert.ok((await copied()).startsWith("sample-"+mode+" <b>test</b>"));
+        if (mode==="git") await checkChannels(page,width);
       }
       if (topic==="check" || topic==="review") {
         const item=page.locator(".checkline input").first();
@@ -179,11 +223,15 @@ async function exercise(page, width, height) {
           assert.ok(lines.includes('"$cli" tunnel "$cfg" '+verb));
         }
       }
+      if (topic==="embed") {
+        assert.deepEqual(await page.locator(".tiers progress").evaluateAll(nodes=>nodes.map(n=>n.value)),[3,4,7,10,14]);
+      }
       if(topic==="tools") assert.equal(await page.locator(".tool-list code").count(),{git:14,folder:3,chat:0}[mode]);
       for (const row of await page.locator("details").all()) {
         if (!(await row.evaluate(el=>el.open))) await row.locator(":scope > summary").click();
         assert.ok(await row.evaluate(el=>el.open));
       }
+      if (topic==="tools" && mode==="git") assert.match(await page.innerText("#body"),/gitlab\.example\.org/u);
       await geometry(page,[width,mode,topic].join(" "));
     }
   }

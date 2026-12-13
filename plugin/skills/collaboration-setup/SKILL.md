@@ -19,10 +19,16 @@ description: 为 Codex 和 ChatGPT 安装或升级协作工具，选择纯讨论
 
 ## 安装与自检 / Setup
 
-1. 在已授权的私有外部目录中操作。用 Codex CLI 的 `plugin marketplace list` 和 `plugin list --json` 查明来源，核对用户信任的仓库和完整 SHA。优先沿用已验证的同版本安装。使用本 Skill 的 [安装脚本](scripts/setup.mjs) 时把 `setup` 设为该文件的绝对路径，`prefix` 是不存在的新目录，父目录已创建。CLI 要求 Node 22+，macOS 或 Linux。
-2. 按实际模式运行下列命令。变量 `cfg`、`source_root` 使用绝对路径。`allowed` 仅代表一条已批准相对路径，多条时逐项带引号传入。已有配置跳过 init。doctor 缺依赖时只补当前模式的缺项，不能停用扫描或改用更宽权限。
-3. 读回 `snapshotId`、`head`、`excluded`，检查待分享列表。再用 `probe` 实测 stdio 和读取。Git 同时传独立核实的完整基线 SHA，要求 `headMatches=true`。文件评审须核对 `ready=true` 和 `sourceRead=true`，只有删除补丁时不能宣称文件试读成功。需要仅提交的评审版本时，在已有授权活动快照上追加 `snapshot "$cfg" --for-review --committed`，用返回的新 ID 取证。工作区版仍可被默认连接读取，若只授权提交内容，使用隔离的干净副本及固定服务。
-4. 只在获准把此配置暴露给当前 Codex 配置下的会话时，执行 `node "$setup" register "$prefix" collab-demo "$cfg"`。名称按项目替换。卸载用相同参数把 register 换成 unregister。只给网页 Chat 使用时跳过此步骤。
+用 `codex plugin marketplace list` 和 `codex plugin list --json` 核对可信仓库与完整 SHA。同版优先复用。CLI 支持 macOS / Linux，要求 Node.js 22+。
+
+| 步骤 | 新接入 | 已接入或异常 |
+| --- | --- | --- |
+| 安装 | `setup` 为[安装脚本](scripts/setup.mjs)的绝对路径。`prefix` 选来源外私有目录下尚不存在的新路径 | 核对归属与版本，跳过已完成的安装 |
+| 检查 | `doctor` 核对当前模式 | 只补缺项，不停用扫描或扩大权限 |
+| 配置 | `cfg`、`source_root` 用绝对路径。每条获准相对路径单独加引号 | 已有配置跳过 `init`。确认路径、来源和模式 |
+| 试读 | 查清单、`excluded`、`snapshotId` 和基线，运行 `probe` | 须 `ready=true`、`sourceRead=true`。Git 另需 `headMatches=true`。仅有删除补丁不能算已试读 |
+
+以下为首次安装示例，`allowed` 代表一条路径。仅执行获准的步骤。
 
 ```sh
 (
@@ -42,8 +48,23 @@ fi
 )
 ```
 
+| 额外需求 | 操作边界 |
+| --- | --- |
+| 另取提交版 | 活动快照已获准时，运行 `snapshot "$cfg" --for-review --committed`，按返回的新 ID 查证。默认仍可读工作区 |
+| 只准共享提交 | 隔离干净副本和专用固定服务，不能暴露原工作区 |
+| 注册本机 MCP | 仅明确允许当前 Codex 配置下的会话访问时执行 `node "$setup" register "$prefix" collab-demo "$cfg"`。用项目专属名称，注销改用 `unregister`。只给网页使用时跳过 |
+
 ## 连接网页 / ChatGPT
 
-本机 stdio 验证与网页可用性分别记录。按已安装包 `docs/installation.md` 以及 [OpenAI 隧道指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) 核实组织、工作区、客户端、应用与隧道绑定。只为用户批准的连接操作。密钥交由本机受控入口，禁止发到聊天、脚本参数或日志。`tunnel "$cfg" prepare "$tunnel_id"` 只生成配置，`run` 在前台运行，`check` 核对进程与最近轮询，`service` 只生成用户服务定义。保留现有宿主的专用凭据和切换机制。
+[安装图解](https://saurick.github.io/codex-collaboration-mcp/#install-git) · [连接检查](https://saurick.github.io/codex-collaboration-mcp/#check-git) · [OpenAI 隧道指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) · 离线版 `docs/guide.html`
 
-核对目标客户端工具清单和一次代表性只读调用。没有网页工具时标记未验，不用探活消息代替。升级先在新目录检查，空闲时按授权切换，失败恢复原组合。用 $chat-collaboration 做正式协作，返回配置代号、核验层次、未决项与回退方式，省略密钥和文件正文。
+核实获准的组织、工作区、客户端、应用与隧道。沿用宿主的凭据和切换机制。密钥只交本机受控入口，不进聊天、脚本参数或日志。
+
+| 本机操作 | 结果 |
+| --- | --- |
+| `tunnel "$cfg" prepare "$tunnel_id"` | 只生成配置 |
+| `tunnel "$cfg" run` | 保持前台运行 |
+| `tunnel "$cfg" check` | 核对进程和最近轮询 |
+| `tunnel "$cfg" service` | 只生成用户服务定义 |
+
+本机 stdio 与网页取证分开记录。核对目标客户端工具清单和一次代表性只读调用。没有网页工具时标记未验，不用探活消息代替。升级先在新目录检查，空闲时按授权切换，失败恢复原组合。用 $chat-collaboration 做正式协作，返回配置代号、核验层次、未决项与回退方式，省略密钥和文件正文。

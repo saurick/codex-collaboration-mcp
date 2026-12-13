@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="244" viewBox="0 0 360 244" role="img" aria-labelledby="title">
+<title id="title">Codex 协作时选择哪个入口</title>
+<rect width="360" height="244" rx="16" fill="#121d2c"/>
+<g text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <text x="77" y="39" font-size="21" fill="#86c5ff" font-weight="700">Codex</text>
+  <text x="280" y="39" font-size="21" fill="#66e3c1" font-weight="700">ChatGPT</text>
+  <text x="77" y="67" font-size="15" fill="#f5f8ff" font-weight="570">提问 · 本地复验</text>
+  <text x="280" y="67" font-size="15" fill="#f5f8ff" font-weight="570">查证 · 返回依据</text>
+  <path d="M143 34H217m-6-6 6 6-6 6" stroke="#86c5ff" stroke-width="2" fill="none"/>
+  <path d="M217 54H143m6-6-6 6 6 6" stroke="#66e3c1" stroke-width="2" fill="none"/>
+  <path d="M16 88H344" stroke="#344459"/><path d="M3 4h18v16H3zm4 5 3 3-3 3m6 0h4" transform="translate(19 100)" fill="none" stroke="#86c5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="91" y="118" font-size="16" fill="#86c5ff" font-weight="640">内置接口</text><text x="245" y="118" font-size="15" fill="#f5f8ff" font-weight="570">查会话、读回复、改名</text><path d="M16 136H344" stroke="#344459"/><path d="M3 4h18v13H3zM8 21h8m-4-4v4" transform="translate(19 148)" fill="none" stroke="#66e3c1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="91" y="166" font-size="16" fill="#66e3c1" font-weight="640">官方网页</text><text x="245" y="166" font-size="15" fill="#f5f8ff" font-weight="570">按需选档位、传附件</text><path d="M16 184H344" stroke="#344459"/><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2" transform="translate(19 196)" fill="none" stroke="#cfb7ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="91" y="214" font-size="16" fill="#cfb7ff" font-weight="640">只读 MCP</text><text x="245" y="214" font-size="15" fill="#f5f8ff" font-weight="570">按授权查文件与改动</text>
+</g></svg>

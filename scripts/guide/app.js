@@ -1,7 +1,6 @@
 "use strict";
 const get = id => document.getElementById(id);
-const {icons, snippets, version} = JSON.parse(get("content").textContent);
-const repo = "https://github.com/saurick/codex-collaboration-mcp";
+const {icons, snippets, modules, version} = JSON.parse(get("content").textContent);
 const modes = {chat:"纯对话", folder:"普通文件夹", git:"Git 仓库"};
 const sections = {
   "开始使用":["start","install","check"],
@@ -12,7 +11,7 @@ const topics = {
   start:["快速接入","home",start,"复制请求 · 选择场景"],
   install:["安装与连接","download",install,"插件 · CLI · init · 隧道 · 平台"],
   check:["连接检查","pulse",check,"doctor · probe · sourceRead · headMatches"],
-  collaborate:["发起协作","send",collaborate,"首发 · 交接 · 续问 · 附件"],
+  collaborate:["会话与协作","send",collaborate,"收发 · 接口 · 截断 · 附件 · 交接"],
   snapshots:["快照与版本","stack",snapshots,"snapshot · 固定 · 撤销 · committed · 查看器"],
   review:["评审与验收","check",review,"覆盖 · receipt · 测试回执 · 复用"],
   tools:["工具速查","tools",tools,"源码 · 搜索 · 差异 · GitLab · CI"],
@@ -23,21 +22,21 @@ const topics = {
 const order=Object.values(sections).flat();
 const scene = {
   git:{
-    source:"Git 仓库", count:10, title:"评审代码改动", area:"只读 src 和 tests 下的获准文件、两层补丁与历史。GitLab 需单独开启。",
-    flow:[["git","选定路径","src · tests","install"],["stack","固定快照","快照 ID + HEAD","snapshots"],["chat","网页查证","读取补丁和原文","collaborate"],["check","本机复验","对照测试和证据","review"]],
-    steps:[["划定共享范围","选择完整仓库和获准的相对路径。配置与状态放在仓库外。"],["静默试读","先核对快照 ID 和基线，检查允许路径及排除计数。"],["一次正式提问","请 Chat 读同一版本，注明差异层和行号。修正后在原会话补证。"]],
+    source:"Git 仓库", count:10, title:"评审代码改动", area:"示例只读 src 和 tests。快照可含未跟踪文件和历史。GitLab 单独授权。",
+    flow:[["git","选定路径","src · tests","install"],["stack","固定快照","快照 ID + HEAD","snapshots"],["chat","请 Chat 复核","原文 · 补丁 · 提交","collaborate"],["check","本地复验","复现问题，核对测试","review"]],
+    steps:[["固定版本","核对快照 ID、HEAD 和排除清单"],["试读原文","比对同一文件的路径、行号与摘要"],["核对变更","分开看暂存区、工作区与历史"]],
     verify:"ready=true，sourceRead=true，headMatches=true。\n\n网页 Chat 读回同一快照、完整提交、文件和差异层。\n\n全量评审还需要 complete=true，索引计数对齐，另附实际行为证据。",
   },
   folder:{
-    source:"普通目录", count:3, title:"一起核对文档", area:"只读 notes 里的合规文本。文件夹模式没有 Git 忽略规则、提交和补丁。",
-    flow:[["folder","选定目录","只共享 notes","install"],["stack","固定快照","核对 ID 与文件列表","snapshots"],["chat","引用原文","文件名和行号","collaborate"],["check","回到原件","比对全文摘要","review"]],
-    steps:[["挑出允许读取的文本","选择普通文件夹和相对路径。遇到嵌套 Git 工作区时缩小范围。"],["核对快照","检查文件列表和排除项，保存完整快照 ID。"],["逐条对照原文","请 Chat 引用原文、文件名和行号，区分事实与推断。"]],
+    source:"普通目录", count:3, title:"一起核对文档", area:"示例只读 notes 内的文本。无 Git 忽略规则、提交和补丁。",
+    flow:[["folder","选定目录","仅共享 notes","install"],["stack","固定快照","ID + 文件列表","snapshots"],["chat","请 Chat 核对","标出原文与行号","collaborate"],["check","回到原件","比对全文摘要","review"]],
+    steps:[["确认边界","普通目录不能位于 Git 工作区内"],["核对清单","检查文件列表和排除项"],["核实引用","文件名、行号和全文摘要一致"]],
     verify:"ready=true，sourceRead=true，snapshotKind=folder，head 为空。\n\n目录、搜索和原文三个工具可用。网页返回同一 ID，路径、行号和摘要与本机一致。",
   },
   chat:{
-    source:"本轮文字", count:0, title:"讨论一个问题", area:"只交接明确获准的文字。无需仓库、文件夹、项目、密钥或隧道。",
-    flow:[["edit","说明问题","明确希望得到的结果","collaborate"],["shield","核实目标","普通 Chat 和模型","check"],["chat","正式提问","仅发送本轮文字","collaborate"],["check","对照答复","逐条核实理由","review"]],
-    steps:[["准备问题","给出必要背景、希望回答的问题和判断标准。"],["确认网页目标","核对账号、普通聊天模式和模型。无需新建项目或选择应用。"],["核实答复","确认送达。将结论与原话逐项对照，补问回原会话。"]],
+    source:"本轮文字", count:0, title:"讨论一个问题", area:"只发本轮获准文字。无需项目、文件、密钥或隧道。",
+    flow:[["edit","提出问题","原话和期望结果","collaborate"],["shield","核实目标","普通 Chat · 指定模型","check"],["send","正式提问","只送获准文字","collaborate"],["check","核对答复","读回本轮依据","review"]],
+    steps:[["核对目标","账号、聊天模式和指定模型"],["整理问题","首问带上任务，避免试探消息"],["读回原话","核对送达内容及本轮实际答复"]],
     verify:"已核实目标与送达内容。没有采集本机文件，没有启动文件工具。\n\n网页 Chat 返回实际答复。关键结论有获准文字作为依据。",
   },
 };
@@ -55,7 +54,6 @@ const drafts = new Map();
 const checked = new Map();
 const href=(target, selected=mode) => `#${target}-${selected}`;
 const action=(target,label,selected=mode) => `<a class="text-link" href="${href(target,selected)}">${label}${icon("right")}</a>`;
-const external=(file,label) => `<a class="text-link" href="${repo}/blob/main/${file}" rel="noopener" target="_blank">${label}${icon("open")}</a>`;
 const panel=(glyph,title,body,tools="",cls="") => `<section class="panel ${cls}"><div class="panel-head"><h2>${icon(glyph)}${title}</h2>${tools}</div>${body}</section>`;
 const badge=text=>`<span class="badge">${text}</span>`;
 const tip=(heading,body,tone="")=>`<div class="tip ${tone}">${icon(tone==="t-amber"?"shield":"info")}<div><strong>${heading}</strong>${body}</div></div>`;
@@ -92,13 +90,16 @@ function start() {
   const example=`<div class="snippet push"><div class="copy-line"><small>${caption[tab]}</small>
     <button data-action="copy" id="copy" ${tab==="task"?"hidden":""}>${icon("copy")}<span id="copy-label">复制</span></button></div>
     <pre id="example" class="${tab==="shell"?"":"prose"}">${safe(text[tab])}</pre></div>`;
-  const go=`<button class="primary" id="onboard" data-action="onboard">${icon("copy")}<span>复制安装与接入请求</span></button>`;
+  const go=`<button class="primary" id="onboard" data-action="onboard">${icon("copy")}<span>复制示例给 Codex</span></button>`;
   const count=s.count? s.count+" 个只读工具" : "无需 MCP";
   return flow("协作路径",s.flow,badge(count)) +
     `<div class="duo">${panel("terminal",s.title,tabs+example,go)}
-    ${panel("list","操作步骤",`<ol id="steps">${s.steps.map(([title,note])=>`<li><strong>${title}</strong>${note}</li>`).join("")}</ol>`+
+    ${panel("list","核对清单",`<ol id="steps">${s.steps.map(([title,note])=>`<li><strong>${title}</strong>${note}</li>`).join("")}</ol>`+
       tip("共享范围",s.area,"t-green"))}</div>`+
-    panel("send","已经接入？",`<div class="between"><p>先核实目标，第一条消息直接说任务。同一任务在原会话补证。</p>${action("collaborate","填写交接内容")}</div>`);
+    `<nav class="quick-links" aria-label="协作快捷入口">${[
+      ["download","安装与连接","install"],["pulse","检查连接","check"],
+      ["path","何时用网页？","collaborate"],["check","核对验收","review"],
+    ].map(([i,title,key])=>`<a href="${href(key)}">${icon(i)}${title}${icon("right")}</a>`).join("")}</nav>`;
 }
 
 function install() {
@@ -107,15 +108,18 @@ function install() {
     tip("核对","installed 和 enabled 均为 true。保留 installedPath，文件接入需要它。","t-green"),true);
   if (mode==="chat") return panel("download","安装协作插件",plugin,badge("纯对话"))+
     tip("接下来","核实普通聊天和发送范围，只使用 $chat-collaboration。无需准备 CLI 或隧道。")+action("collaborate","填写正式问题");
-  const requirements="macOS 或 Linux · Node.js 22+ · npm · rg · Gitleaks · 系统文件锁"+(mode==="git"?" · diff · 支持 check-attr --source 的 Git":"");
-  return panel("download","在自己的电脑上接入",tip("环境",requirements)+
+  const requirements="macOS / Linux · Node.js 22+ · npm · rg · Gitleaks (dir) · lockf / flock"+(mode==="git"?" · Git (check-attr --source) · diff":"");
+  return flow("接入顺序",[["download","插件","核对完整提交号"],["terminal","本机工具","安装同版 CLI"],["stack","只读快照","先试读再共享"],["link","连接 Chat","在原会话查证"]],action("check","连接检查"))+
+    panel("download","在自己的电脑上接入",tip("环境",requirements)+
     `<div class="details push">${plugin}`+
     fold("02　安装同版 CLI",`<p>替换 installedPath，沿用核实过的 sha。选择来源目录之外的新位置。同名目录保留原件。</p>`+
-      code("同一终端 · 版本应与插件一致","cli"))+
+      code("同一终端 · 版本应与插件一致","cli")+
+      tip("保留锁文件","用 npm ci --ignore-scripts --prefix \"$prefix\" 复装。不要把配置与状态打进安装包。"))+
     fold("03　选择路径并生成私有配置",`<p>${mode==="git"?"只选有提交的完整仓库根。允许范围也可能包含未跟踪文件和历史。":"普通目录不能位于 Git 工作区内。嵌套仓库请单独配置。"}</p>`+
-      code("替换示例路径 · init 只执行一次","init-"+mode)+tip("检查权限","来源、私有配置和状态分开。配置为 0600，状态目录为 0700。每个项目用独立配置、应用和隧道。"))+
+      code("替换示例路径 · doctor 通过后，首次执行 init","init-"+mode)+
+      facts([["来源","repositoryRoot 为绝对路径。allowPaths 只列获准的相对路径。"],["私有配置","配置 0600，stateDirectory 0700，均在来源目录外。每个项目单独配置。"],["缩小范围","先停旧实例，撤销旧访问。按新路径重新采集、核对。"]]))+
     fold("04　固定版本，静默试读",code("记录本轮快照 ID 和试读结果","probe-"+mode)+tip("核对",scene[mode].verify.split("\n")[0],"t-green")+action("snapshots","查看版本与撤销规则"))+
-    fold("05　连接网页 Chat",`<p>确认目标组织、工作区和已有隧道，安装可信的 tunnel-client。核实专用 tunnel_id，不同来源不要共用同一隧道。</p>
+    fold("05　连接网页 Chat",`<p>核实组织、工作区、应用和专用 tunnel_id。检查 tunnel-client、curl、lsof。不同来源分别绑定。</p>
       <a class="text-link" target="_blank" rel="noopener" href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels">OpenAI 隧道指南${icon("open")}</a>`+
       code("只生成配置 · 核对通道 main","prepare")+
       tip("密钥留在本机","用安全入口保存到状态目录的 runtime.key，权限 0400。不要输入到本页、聊天或命令行。","t-amber")+
@@ -123,7 +127,9 @@ function install() {
       `<p>在目标工作区连接同一隧道与只读应用，工具有变化时刷新。第一条正式请求中读取同一版本和一处已知原文。</p>`+
       action("check","逐项核对"))+
     fold("可选　注册给本机 Codex 客户端",`<p>只供网页访问时跳过。仅在允许当前 Codex 配置下其他会话访问时注册。每个项目选独立的 collab- 名称。</p>`+code("本机注册","register"))+
-    "</div>",external("docs/installation.md","安装手册"))+
+    fold("可选　从源码分发安装包",code("源码根目录 · 归档与校验","archive")+
+      block("接收方 · 从可信渠道核对摘要后安装",'npm install --ignore-scripts --prefix "$prefix" "./$archive"'))+
+    "</div>",action("maintain","升级与回退"))+
     tip("本机入口","同一终端依次执行，每步确认成功再继续。来源配置已有时跳过 init。");
 }
 
@@ -158,10 +164,51 @@ function check() {
   const chat=mode==="chat";
   return checklist(chat?["person","question","sent","answer"]:["person","source","local",...(mode==="git"?["head"]:[]),"tunnel","remote"],"连接检查 · 手动核对")+
     panel("help","如何核对",chat ? tip("不发测试消息","核实目标后，直接发送第一条正式问题。确认实际送达和答复。"):
-      fold("本机通过，网页却读不到文件",`<p>先检查当前应用选择和隧道绑定。最近轮询成功后，用网页正式请求确认 repo_snapshot 和一处原文。仅有本机 ready 不能证明网页读到了文件。</p>`+
+      fold("本机通过，网页却读不到文件",`<p>核对只读应用和隧道绑定，再请 Chat 读同一快照和一处已知原文。</p>`+
         code("检查现有连接，不启动或切换服务","tunnel-check"),true)+
       fold("怎样复查指定版本？",`<p>先把 snapshot_id 设置为完整回执 ID。${mode==="git"?"head 是独立核实的完整提交号。":""}这一步只读，不会刷新快照。</p>`+
         block("静默试读",'"$cli" probe "$cfg" "$snapshot_id"'+(mode==="git"?' "$head"':""))),action("faq","排查问题"));
+}
+
+// 各分支只演示操作选择。结果区不调用会话或文件工具。
+const scenarios = {
+  read: ["读会话", {
+    history: ["查历史", "api", "定位普通 Chat", "账号 · 项目或无项目 · 会话 ID", "读取指定轮次", "list_threads → read_thread", "只读结束", "不创建、不发消息、不改名"],
+    cut: ["单条被截断", "api", "发现截断", "truncated = true", "提高读取上限", "maxOutputCharsPerItem", "复核同一条", "核对 ID 与前缀，仍缺时查原文"],
+    image: ["缺图或附件", "web", "正文缺关键依据", "仅有文字或摘要", "打开原件", "原会话的官方附件或图表", "对照内容", "核对实际画面、文件和摘要"],
+    page: ["查更早的消息", "api", "还有未读页", "检查轮次和轮内游标", "按原条件续读", "nextCursor · nextItemCursor", "按消息 ID 去重", "核对角色和先后顺序"],
+  }],
+  send: ["发消息", {
+    first: ["新建聊天", "web", "核实发送授权", "普通 Chat · 无用户草稿", "核对网页设置", "确认账号、目标、模型与档位", "首问带上任务", "保存链接，用接口核对送达"],
+    upload: ["附件或应用", "web", "核对授权材料", "限定应用和允许共享的范围", "读回网页草稿", "核实文件、应用标签和正文", "只发一次", "检查送达与附件是否完整"],
+    text: ["纯文字续问", "api", "已有授权会话", "无草稿 · 模型和档位有保证", "发送核好的全文", "send_message_to_thread", "核对新增消息", "读取原会话和本轮正文"],
+    model: ["档位无法保证", "web", "接口缺少设置", "不能推定继承网页档位", "在原页确认", "读回指定模型、档位和草稿", "原页发送一次", "仍无法核实就停发"],
+    blocked: ["目标存疑", "stop", "身份或权限不符", "同名、工作模式或已有草稿", "保留材料", "不上传、不试发、不覆盖", "核实后再决定", "只读授权不包含发送"],
+  }],
+  wait: ["等答复", {
+    pending: ["只有提问", "api", "状态显示完成", "completed，但只有用户消息", "间隔查原会话", "read_thread", "继续等答复", "对齐本轮提问和实际助手正文"],
+    lost: ["送达不明", "stop", "请求超时", "列表暂时看不到新消息", "先查原消息", "核对上次送达位置和附件", "不要换入口重发", "确实未送达且仍获准才补发"],
+    done: ["已有答复", "api", "锁定本轮问答", "检查消息 ID 和截断标志", "读回完整正文", "read_thread", "对照原证", "区分实际证据、推断和缺口"],
+  }],
+  rename: ["改标题", {
+    title: ["本轮新建", "api", "有命名授权", "核对创建记录与会话 ID", "按 ID 命名", "set_thread_title", "同一 ID 读回", "核对新标题，消息不重发"],
+    keep: ["已有用户标题", "stop", "用户已命名", "指定标题或手动改名", "保留原题", "不提交改名", "继续原任务", "按原链接定位"],
+  }],
+};
+let task="read", exampleCase="history";
+function channelExplorer() {
+  const cases=scenarios[task][1];
+  const [,channel,...parts]=mode==="chat" && exampleCase==="upload"
+    ? ["附件或应用","stop","当前只讨论文字","未获准读文件","保留原范围","不传附件，不连接 MCP","按需另行核实","先确认分享对象和材料"]
+    : cases[exampleCase];
+  const [label,glyph]={api:["内置接口","terminal"],web:["官方网页","monitor"],stop:[task==="rename"?"不改名":"暂停发送","shield"]}[channel];
+  const labels=items=>Object.fromEntries(Object.entries(items).map(([id,[name]])=>[id,name]));
+  const route=[["当前情况","eye"],[label,glyph],["下一步","right"]].map(([name,i],n)=>
+    `<li><span class="row">${icon(i)}${name}</span><b>${parts[2*n]}</b><span>${parts[2*n+1]}</span></li>`).join("");
+  return panel("path","收发演示 · 不会实际发送",
+    switches("当前情况",labels(cases),"case",exampleCase)+
+    `<ol class="route-demo" aria-live="polite" data-channel="${channel}">${route}</ol>`,
+    switches("协作动作",labels(scenarios),"task",task),"flow explorer");
 }
 
 function collaborate() {
@@ -169,12 +216,15 @@ function collaborate() {
   const values=drafts.get(mode) || example;
   const fields=["用户原话",mode==="chat"?"可用材料":"授权范围与版本","请回传的证据和通过标准"];
   const editor=fields.map((label,i)=>`<label class="field">${label}<textarea maxlength="4096" rows="${i===1?4:3}" data-field="${i}" autocomplete="off">${safe(values[i])}</textarea></label>`).join("");
-  return flow("一次正式交接",[["edit","填写问题","保留必要原话"],["shield","确认范围","核对目标与版本"],["send","正式发送","首问带上任务"],["check","核实答复","补问回原会话"]],external("docs/collaboration.md","协作手册"))+
+  return channelExplorer()+
     `<div class="duo">
     ${panel("edit","编辑交接内容",`<div class="with-gap">${editor}<small>内容仅在当前页面内存中保留，模式间独立。页面不会发送消息。请勿输入凭据。</small></div>`,button("恢复示例","restore","cycle","quiet"))}
     ${panel("send","交接预览",`<div class="snippet"><pre id="preview" class="prose">${safe(values.join("\n\n"))}</pre></div><div class="push">${tip("复制后",mode==="chat"?"核对正文和接收目标。":"替换尖括号里的内容。先核对只读应用和版本，再将问题交给 Codex。")}</div>`,button("复制交接","preview","copy","primary"))}
     </div>`+
-    panel("help","开始前的例外",
+    panel("help","交接边界",
+      facts([["留在本机","凭据、未授权文件、完整私有快照、日志与执行计划"],["随问题发出",mode==="chat"?"用户原话和问题":"原话、授权范围、版本、验收标准及必要附件"],["按需查证",mode==="chat"?"仅本轮获准文字。无文件工具。":"只读应用按快照 ID 获取允许范围内的证据。"]])+
+      fold("如何查齐会话？",facts([["定位","list_projects 核对归属。list_threads 使用 source=chatgpt、mode=history，有项目时限定 projectId。"],["分页","read_thread 按 threadId 读回。用 page.nextCursor 续轮次，用 nextItemCursor 续轮内项目。"],["等待","仅明确支持普通 Chat 时用事件等待。wait_threads 报目标错误就间隔读原会话。"],["改名","set_thread_title 指定 source=chatgpt 和会话 ID，仅按授权处理自建 Chat。"]]))+
+
       fold("哪些情况需要先建联？","<p>只有明确要求先有标题或链接、而界面必须首发才能取得时，才用无材料的最短初始化消息。目标未核实或已有草稿时保留材料，不能发消息试探。</p>")+
       fold("怎么确认没有重发？","<p>多行用整段插入或 Shift+Enter。读回问题首尾、标签和附件后发送一次。连接恢复时先回到原会话查看最后送达位置，只补缺项。</p>")+
       fold("要核实界面和文件怎么办？","<p>发送获准的关键状态或原像素局部。完整原图可用 ZIP，逐张核对文件名、像素、SHA-256 和未在问题中写出的画面细节。原稿按实际字节复核。</p>"));
@@ -239,7 +289,7 @@ function review() {
       fold("本机如何执行并复核可信计划？",`<p>先审核要执行的命令。计划与回执都放在来源和状态目录之外。计划权限 0600。仅所有输入与环境均可核实时才开启 reuse，默认关闭。</p>`+
         code("本机 JSON 计划示例","plan")+code("plan 是计划路径，new_dir 是外部新目录","receipt")+
         `<p>verify 不重新执行检查。候选版本、计划、环境、日志或证据变化就重新核实。未纳入快照的依赖、远端和人工操作另查证据。</p>`),
-        external("docs/collaboration.md#receipt","查看回执说明")));
+        badge("只在本机运行")));
 }
 
 const toolGroups=[
@@ -267,12 +317,16 @@ const toolGroups=[
   ]],
 ];
 function tools() {
-  if (mode==="chat") return panel("chat","纯对话不调用文件工具",`<div class="between"><p>只使用本轮获准文字。若需目录或仓库证据，先切换模式并单独核实授权。</p>${action("collaborate","准备文字交接")}</div>`);
+  if (mode==="chat") return channelExplorer()+tip("纯对话","按本轮授权处理文字，不调用文件工具。")+action("collaborate","准备文字交接");
   const git=mode==="git";
   const group=([title,rows],i)=>fold(title+"　·　"+rows.length+" 个",facts(rows.map(([name,use])=>["<code>"+name+"</code>",use]))+
-    (i===3?tip("单独授权","只对启用 GitLab 的活动 Git 服务开放。元数据和日志需要另外授权。","t-amber")+external("docs/installation.md#gitlab","查看配置"):""),i<3);
+    (i===3?tip("另行授权","仅活动 Git 服务可启用。元数据与日志另核权限。固定服务和文件夹模式不注册 GitLab。","t-amber")+
+      code("配置中启用 gitlab 后填写私有 gitlab.json","gitlab")+
+      facts([["权限","gitlab.json 与 gitlab.token 均为 0400，只向核实的 HTTPS 服务提供只读令牌。"],["macOS 钥匙串","可改用 keychainService 和 keychainAccount。"]]):""),i<3);
   return panel("tools","只读工具",`<div class="tool-list">${toolGroups.slice(0,git?4:1).map(group).join("")}</div>`,badge(git?"10 个基础 · 4 个可选":"3 个工具"))+
-    panel("file","分页与截断",facts([["目录","继续传 nextSourceOffset 对应的 sourceOffset。"],["搜索和清单","沿用原条件，把 nextCursor 传给 cursor。空页有游标时继续查。"],["长文件","用 nextStartLine 和 nextStartColumn 续读，分段核对同一个全文 sha256。"]]));
+    panel("file","分页与截断",facts([["目录","nextSourceOffset → sourceOffset"],["搜索和清单","nextCursor → cursor。空页有游标时继续，进程重启后从头核实。"],["长文件","nextStartLine、nextStartColumn → 下一段。检查整份 sha256。"],
+      ...(git?[["提交历史","仅从快照 HEAD 可达的提交。pendingVisibility 时按 cursor 继续确认。"]]:[]),
+      ["调用异常","整次失败查 isError 和错误码。批读逐项查 error。"]]));
 }
 function maintain() {
   const files=mode!=="chat";
@@ -285,7 +339,7 @@ function maintain() {
     (files ? panel("monitor","可选用户级自启动",
       `<div class="with-gap"><p>只生成服务定义，不会自动启用。先核对归属，在无请求时停止前台实例。一次只运行一个服务。</p>`+
       block("生成定义",'"$cli" tunnel "$cfg" service')+code(platform==="mac"?"将 plist 复制到 ~/Library/LaunchAgents/。target 是复制后的绝对路径":"file 为 service 文件绝对路径","service-"+platform)+
-      tip("启动后","检查隧道最近轮询。停用后确认进程退出，再移除本次安装的定义或链接。")+"</div>",
+      tip("启动后","检查最近轮询。停用后确认进程退出再移走本次定义。Linux 再执行 systemctl --user daemon-reload。")+"</div>",
       switches("操作系统",{mac:"macOS",linux:"Linux"},"platform",platform)):"")+
     panel("download","移除专属安装",
       (files?fold("先停用服务并撤销网页访问",`<p>撤销对应隧道和网页应用的授权。曾注册本机 Codex MCP 时，使用原安装位置和名称注销。</p>`+
@@ -294,11 +348,24 @@ function maintain() {
         tip("私有资料","单独管理配置、凭据、快照和回执。不要删除其他项目共用的市场或安装。","t-amber")));
 }
 function embed() {
-  return flow("已有服务的集成边界",[["shield","宿主授权","路径、凭据与例外"],["stack","快照管理","捕获、扫描与启用"],["tools","只读工具","按需注册模块"]],external("docs/embedding.md","开发手册"))+
-    panel("code","接入公共核心",`<p>这里只展示已有项目服务的开发方案。只需要日常协作时直接用安装向导。</p>`+
-      fold("01　按完整 Git 提交锁定依赖",code("在服务的 npm 包目录执行","pin")+tip("切换前","将依赖声明与锁文件一起核对。在干净目录验证默认工具、扩展、越界拒绝、历史与固定版本。"),true)+
-      fold("02　最小 Git 服务示例",`<p>项目需直接声明 MCP SDK。示例使用 Git 配置和已启用快照，注册 4 个基础工具和 3 个历史工具。</p>`+code("server.mjs","server"))+
-      fold("03　哪些能力应由项目决定？",facts([["路径与身份","允许路径、扫描例外、使用者与凭据由宿主维护。"],["注册扩展","通过 register 复用版本核对逻辑。请求只能定位已获准快照。"],["只读边界","不要把快照捕获、授权变更、任意文件读取或命令执行注册成远程工具。"]])),action("install","安装向导"));
+  const groups=[["普通目录",3,"目录 · 搜索 · 原文"],["Git 基础",4,"加工作区补丁"],["提交历史",7,"加提交与历史文件"],["变更评审",10,"加索引与对账"],["另接 GitLab",14,"加 MR、流水线和日志"]];
+  const tiers=groups.map(([name,n,cap])=>`<li><span>${name}</span><strong>${n}</strong><progress aria-label="${name}工具数" value="${n}" max="14"></progress><small>${cap}</small></li>`).join("");
+  return flow("已有服务的集成边界",[["shield","项目宿主","授权路径和凭据"],["stack","公共核心","生成、扫描与封存"],["tools","只读服务","按版本查询"]],action("tools","工具速查","git"))+
+    panel("list","按需注册工具",`<ol class="tiers">${tiers}</ol>`,badge("GitLab 仅限活动 Git 服务"))+
+    panel("code","接入公共核心",
+      fold("01　按完整 Git 提交锁定依赖",code("在服务的 npm 包目录执行","pin")+
+        tip("切换前","核对提交、依赖、锁文件和归档完整性。验证工具、扩展、越界拒绝、历史与固定版本。"))+
+      fold("02　最小 Git 服务",code("server.mjs · 直接依赖 MCP SDK，先准备已启用快照","server")+
+        block("基础查询与历史，共 7 个工具","node server.mjs /absolute/path/to/repository.json"))+
+      fold("03　扩展一个只读工具",code("替换上例注册调用，放在 server.connect 之前","extension")+
+        facts([["版本","selectSnapshot 只选择获准 ID。禁止拼接客户端路径。"],["注册","register 核对输入和快照。独立扩展用 extraTools 声明实际名称。"],["异常","选择失败查 SNAPSHOT_UNAVAILABLE，版本不符查 SNAPSHOT_MISMATCH，读取异常查 SNAPSHOT_READ_FAILED。"]]))+
+      fold("04　由项目管理采集和启用",facts([
+        ["授权","宿主控制 allows、扫描器和例外。远程只注册只读工具。"],
+        ["采集","私有草稿内 captureWorktree → scanSnapshot → verify。命中时排除整份文件和关联补丁，历史沿用同一策略。"],
+        ["封存","sealSnapshot → loadSnapshot → verifyPayload。核对 scopeId 与路径，未绑定范围的清单逐项核对。"],
+        ["启用","按审批与并发约束原子切换。失败保留旧版，清理本次未发布草稿。"],
+      ]))+
+      fold("模块索引",facts(Object.entries(modules).map(([key,label])=>["<code>"+key+"</code>",label]))),action("install","安装向导"));
 }
 const issues=[
   ["目标或同名应用无法确认","先核实账号、工作区、普通聊天模式、项目归属和应用。遇到重名或现有草稿就保留材料，不用试探消息确认身份。","check"],
@@ -314,7 +381,7 @@ const issues=[
 ];
 function faq() {
   return panel("help","问题排查",issues.slice(0,mode==="chat"?3:issues.length).map(([title,text,target])=>
-    fold(title,`<p>${text}</p>${action(target,topics[target][0])}`)).join(""),external("docs/installation.md#limits","读取限制"));
+    fold(title,`<p>${text}</p>${action(target,topics[target][0])}`)).join(""),action("check","回到检查"));
 }
 
 function sidebar(mobile=false) {
@@ -393,10 +460,18 @@ function results() {
   const q=get("query").value.trim().toLowerCase();
   const entries=order.filter(key=>{
     const [title,, ,terms]=topics[key];
-    const extra=key==="tools"?toolGroups.flat(4).join(" "):key==="faq"?issues.flat().join(" "):"";
+    const extra=key==="tools"?toolGroups.flat(4).join(" "):key==="faq"?issues.flat().join(" "):
+      key==="collaborate"?JSON.stringify(scenarios):key==="embed"?JSON.stringify(modules):"";
     return [key,title,terms,extra].join(" ").toLowerCase().includes(q);
   });
-  get("hits").innerHTML=entries.length?entries.map(key=>`<a href="${href(key)}">${icon(topics[key][1])}${topics[key][0]}<small>${topics[key][3]}</small></a>`).join(""):
+  const match = q && Object.entries(scenarios).flatMap(([action,[,examples]])=>
+    Object.entries(examples).map(([name,details])=>({action,name,details})))
+    .find(({details})=>details.join(" ").toLowerCase().includes(q));
+  get("hits").innerHTML=entries.length?entries.map(key=>{
+    const hit=key==="collaborate" && match;
+    const pick=hit?` data-pick="${hit.action}" data-example="${hit.name}"`:"";
+    return `<a href="${href(key)}"${pick}>${icon(topics[key][1])}${topics[key][0]}<small>${hit?hit.details[0]:topics[key][3]}</small></a>`;
+  }).join(""):
     "<p class='push'>没有匹配项。试试“快照”“试读”或工具名。</p>";
 }
 function search() {
@@ -452,6 +527,11 @@ document.addEventListener("click",event=>{
       return;
     }
     anchor.closest("dialog")?.close();
+    if (anchor.dataset.pick) {
+      task=anchor.dataset.pick;
+      exampleCase=anchor.dataset.example;
+      if (anchor.hash===location.hash) drawMain();
+    }
     if (anchor.hash && anchor.hash===location.hash) window.scrollTo(0,0);
     return;
   }
@@ -460,6 +540,14 @@ document.addEventListener("click",event=>{
   const d=btn.dataset;
   if (d.mode && d.mode!==mode) location.hash=href(page,d.mode);
   if (d.tab) { tab=d.tab; drawAndFocus("[data-tab="+tab+"]"); }
+  if (d.task || d.case) {
+    if (d.task && d.task!==task) {
+      task=d.task;
+      exampleCase=Object.keys(scenarios[task][1])[0];
+    }
+    if (d.case) exampleCase=d.case;
+    drawAndFocus(d.task?"[data-task="+task+"]":"[data-case="+exampleCase+"]");
+  }
   if (d.version) { versionAction=d.version; drawAndFocus("[data-version="+versionAction+"]"); }
   if (d.coverage) { coverage=d.coverage; drawAndFocus("[data-coverage="+coverage+"]"); }
   if (d.result) { result=d.result; drawAndFocus("[data-result="+result+"]"); }
@@ -500,7 +588,10 @@ get("settings").addEventListener("change",event=>{
 get("search").onclick=search;
 get("query").oninput=results;
 get("query").onkeydown=event=>{
-  if (event.key==="Enter") get("hits").querySelector("a")?.click();
+  if (event.key!=="Enter" || event.isComposing) return;
+  // 关闭弹窗会把焦点还给搜索按钮，避免同一次回车再次触发它。
+  event.preventDefault();
+  get("hits").querySelector("a")?.click();
 };
 get("menu").onclick=()=>{
   get("drawer").innerHTML=sidebar(true);

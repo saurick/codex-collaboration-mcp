@@ -1,72 +1,60 @@
 import { icons } from "./icons.mjs";
 
-const colors = ["#76baff", "#5bd9c0", "#c4acff", "#ffc57e"];
-const path = (d, stroke = "#66829f") => `<path d="${d}" stroke="${stroke}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
-const rect = (x,y,w,h,fill,stroke="none",r=12) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}"/>`;
-const label = (x,y,text,size=17,color="#cfdae6",bold=450,align="start") =>
-  `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${bold}" text-anchor="${align}">${text}</text>`;
-const arrow = (x,y,w=40) => path(`M${x} ${y}h${w}m-7-7 7 7-7 7`);
-function glyph(name,x,y,color) {
-  return `<g transform="translate(${x},${y})">${path(icons[name],color)}</g>`;
+// GitHub 的图片不能执行脚本。用可访问的 SVG 标出读写方向和文件边界。
+const blue = "#86c5ff", mint = "#66e3c1", lilac = "#cfb7ff", ink = "#f5f8ff";
+const label = (x, y, text, size, fill = ink, weight = 570) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}">${text}</text>`;
+function glyph(key, x, y, stroke) {
+  return `<path d="${icons[key]}" transform="translate(${x} ${y})" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
-function figure(title,height,content) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 ${height}" width="960" height="${height}" role="img" aria-labelledby="title">
-<title id="title">${title}</title>
-${rect(1,1,958,height-2,"#161c24","#34414e",16)}
-<g font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
-${content}
+function endpoint(x, key, name, task, color) {
+  return `<rect x="${x-106}" y="34" width="212" height="178" rx="22" fill="#1c2b3f" stroke="#40526a"/>
+  <rect x="${x-25}" y="55" width="50" height="50" rx="15" fill="${color}" fill-opacity=".12"/>
+  ${glyph(key,x-12,68,color)}
+  ${label(x,144,name,28,ink,710)}
+  ${label(x,182,task,20,color)}`;
+}
+export const overview = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="306" viewBox="0 0 960 306" role="img" aria-labelledby="title desc">
+<title id="title">Codex 与 ChatGPT 如何协作</title>
+<desc id="desc">Codex 核对目标后发问，通过内置会话接口读回 ChatGPT 的答复。需要时用官方网页选择档位或上传附件。只读 MCP 可选。</desc>
+<defs>
+  <linearGradient id="surface" x2="1" y2="1"><stop stop-color="#101b2c"/><stop offset="1" stop-color="#121c27"/></linearGradient>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#698aa5" opacity=".21"/></pattern>
+</defs>
+<rect width="960" height="306" rx="22" fill="url(#surface)"/>
+<rect width="960" height="246" rx="22" fill="url(#dots)"/>
+<g text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  ${endpoint(144,"terminal","Codex","准备问题 · 本地复验",blue)}
+  ${endpoint(816,"chat","ChatGPT","独立查证 · 返回依据",mint)}
+  <g fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path stroke="${blue}" d="M274 94H686m-10-8 10 8-10 8"/>
+    <path stroke="${mint}" d="M686 151H274m10-8-10 8 10 8"/>
+  </g>
+  ${label(480,73,"发问 · 核对目标与授权",23,blue,660)}
+  ${label(480,130,"档位、附件和应用按需用网页",18,"#c0d1e6",470)}
+  ${label(480,191,"读回 · 内置接口核对原回复",23,mint,660)}
+  <path d="M40 239H920" stroke="#39475a"/>
+  ${glyph("lock",78,259,lilac)}
+  ${label(270,279,"按需连接只读 MCP",21,lilac,660)}
+  ${label(654,279,"仅共享授权快照中的文件、差异和历史",20,"#d1dceb",490)}
 </g></svg>
 `;
-}
 
-// Keep the diagrams self-contained. GitHub's image renderer cannot run page scripts.
-function lane(title, steps, note, secondary) {
-  const width=(912+30)/steps.length;
-  const columns=steps.map(([icon,role,verb,detail],i)=>{
-    const x=24+i*width, c=colors[i];
-    return [
-      rect(x,23,width-30,145,"#202a36","#344457"),
-      glyph(icon,x+15,41,c), label(x+49,60,role,17,c,600),
-      label(x+16,104,verb,21,"#f1f6fa",680),
-      label(x+16,140,detail,16),
-      i<steps.length-1?arrow(x+width-24,95,17):"",
-    ].join("");
-  });
-  return figure(title,242,columns.join("\n")+path("M25 187H935","#2d3a4a")+
-    glyph("info",26,200,colors[0])+label(62,219,note,17,"#e8eff8",580)+label(928,219,secondary,16,colors[1],580,"end"));
-}
-
-function architecture() {
-  const rows=[
-    ["shield","项目宿主","配置、可读范围、扫描例外、凭据","确定权限"],
-    ["stack","公共核心","生成与封存快照、固定版本、校验内容","核对版本"],
-    ["tools","只读接口","基础查询、历史、变更对账、可选 GitLab","按需注册"],
-  ];
-  return figure("宿主、公共核心与只读接口的分工",255,rows.map(([icon,role,detail,goal],i)=>{
-    const y=22+76*i,c=colors[i];
-    return rect(24,y,202,58,"#202b38","#37475a")+glyph(icon,48,y+17,c)+label(90,y+36,role,19,c,640)
-      +arrow(246,y+29,32)+label(304,y+36,detail,18)+rect(788,y+7,144,44,"#202b38")+label(860,y+36,goal,17,c,600,"middle");
-  }).join("\n"));
-}
-
-export const figures = {
-  handoff: lane("一次正式交接，从本地问题到独立取证与复验",[
-    ["terminal","本地 Codex","限定问题","授权范围 · 固定版本 · 通过标准"],
-    ["chat","网页 Chat","按需查证","定位原文 · 读取补丁 · 标出缺口"],
-    ["check","本地 Codex","复现并核对","核实原文 · 补测行为 · 保留链接"],
-  ],"首问就带任务，不单发状态消息","同一任务回原会话补证"),
-  coverage: lane("检查工作区的索引覆盖",[
-    ["list","01  收齐页码","读取索引","逐页保留 receipt"],
-    ["file","02  批量取证","查原文与补丁","单次最多 6 段"],
-    ["path","03  目录归纳","提交证据路径","包括新增入口"],
-    ["check","04  最后对账","核对四项计数","文件 · 补丁 · 块 · 组"],
-  ],"覆盖不全时按缺口补读","索引覆盖与行为验证分开记录"),
-  connection: lane("本机生成只读快照，通过专属连接送到网页",[
-    ["folder","本机来源","限定可读目录","按项目独立配置"],
-    ["stack","本机快照","核对 ID 与原文","probe 静默试读"],
-    ["link","专用隧道","核对最近轮询","每个来源单独绑定"],
-    ["chat","网页 Chat","按同一版本取证","读回路径与摘要"],
-  ],"本机检查通过后，再检查网页端实际读取","纯对话跳过文件接入"),
-  embedding: architecture(),
-};
+export const mobile = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="244" viewBox="0 0 360 244" role="img" aria-labelledby="title">
+<title id="title">Codex 协作时选择哪个入口</title>
+<rect width="360" height="244" rx="16" fill="#121d2c"/>
+<g text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  ${label(77,39,"Codex",21,blue,700)}
+  ${label(280,39,"ChatGPT",21,mint,700)}
+  ${label(77,67,"提问 · 本地复验",15)}
+  ${label(280,67,"查证 · 返回依据",15)}
+  <path d="M143 34H217m-6-6 6 6-6 6" stroke="${blue}" stroke-width="2" fill="none"/>
+  <path d="M217 54H143m6-6-6 6 6 6" stroke="${mint}" stroke-width="2" fill="none"/>
+  ${[["terminal","内置接口","查会话、读回复、改名",blue],["monitor","官方网页","按需选档位、传附件",mint],["lock","只读 MCP","按授权查文件与改动",lilac]]
+    .map(([i,way,task,color],n)=>{
+      const y=88+48*n;
+      return `<path d="M16 ${y}H344" stroke="#344459"/>`+
+        glyph(i,19,y+12,color)+label(91,y+30,way,16,color,640)+label(245,y+30,task,15);
+    }).join("")}
+</g></svg>
+`;

@@ -45,7 +45,19 @@ test("all relative Markdown links, explicit anchors and JSON examples resolve in
   }
 });
 
-test("the published guide and GitHub illustrations match the documented examples", () => {
+test("Pages serves the offline guide without parallel manuals or broken local links", () => {
+  assert.deepEqual(readdirSync(path.join(root,"docs")).sort(), [".nojekyll","guide.html","index.html","overview-mobile.svg","overview.svg"]);
+  const landing = read("docs/index.html");
+  assert.match(landing,/guide\.html.+location\.hash/u);
+  for (const image of ["overview.svg","overview-mobile.svg"]) {
+    assert.ok(read("README.md").includes(`"docs/${image}"`), image);
+  }
+  for (const file of ["README.md","docs/guide.html","docs/index.html","plugin/skills/collaboration-setup/SKILL.md"]) {
+    assert.doesNotMatch(read(file), /docs\/[\w-]+\.md\b/u, file);
+  }
+});
+
+test("the single-file guide and README illustration match their sources", () => {
   execFileSync(process.execPath, ["scripts/build-guide.mjs", "--check"], { cwd: root });
   const guide = read("docs/guide.html");
   const data = JSON.parse(guide.match(/<script type="application\/json" id="content">(.+?)<\/script>/u)[1]);
@@ -54,7 +66,17 @@ test("the published guide and GitHub illustrations match the documented examples
     assert.equal(sections.length, 3, "Each brief needs a question, scope and criteria.");
     assert.ok(sections.every(section => section.trim()));
   }
+  const pkg = JSON.parse(read("package.json"));
+  assert.deepEqual(Object.keys(data.modules), Object.keys(pkg.exports).map(k=>k==="."?pkg.name:k.slice(1)));
   const pins = data.snippets;
+  assert.equal(JSON.parse(pins.plan).checks[0].kind, "node");
+  assert.equal(JSON.parse(pins.gitlab).projectId, 123);
+  for (const key of ["plugin","source","pin","archive","probe-folder","probe-git","receipt"]) {
+    execFileSync("sh", ["-n"], {input:pins[key]});
+  }
+  for (const key of ["server","extension"]) {
+    execFileSync(process.execPath,["--input-type=module","--check"],{input:pins[key]});
+  }
   assert.ok(pins["probe-git"].includes('probe "$cfg" "$snapshot_id" "$head"'));
   assert.ok(pins["probe-folder"].includes('probe "$cfg" "$snapshot_id"'));
   assert.ok(!pins["probe-folder"].includes('"$head"'));

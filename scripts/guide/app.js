@@ -216,7 +216,14 @@ function collaborate() {
   const values=drafts.get(mode) || example;
   const fields=["用户原话",mode==="chat"?"可用材料":"授权范围与版本","请回传的证据和通过标准"];
   const editor=fields.map((label,i)=>`<label class="field">${label}<textarea maxlength="4096" rows="${i===1?4:3}" data-field="${i}" autocomplete="off">${safe(values[i])}</textarea></label>`).join("");
-  return channelExplorer()+
+  const capabilities=panel("terminal","当前会话接口能力",
+    facts([
+      ["内置会话接口","查找、读回和按授权命名会话。核实目标、模型和推理档位并确认没有用户草稿后，可用接口续发纯文字。"],
+      ["通过官方网页发送","新建普通 Chat 并首发。需要上传附件、选择应用，或接口无法保证指定模型和推理档位时，从网页核对并发送。"],
+      ["按需回网页补查","接口未读齐时，回原会话查阅完整正文、原图、附件或可交互产物。"],
+    ])+
+    `<p>会话操作取决于当前 Codex 宿主提供的接口。本项目的 MCP 按授权提供只读文件和 Git 证据。</p>`);
+  return capabilities+channelExplorer()+
     `<div class="duo">
     ${panel("edit","编辑交接内容",`<div class="with-gap">${editor}<small>内容仅在当前页面内存中保留，模式间独立。页面不会发送消息。请勿输入凭据。</small></div>`,button("恢复示例","restore","cycle","quiet"))}
     ${panel("send","交接预览",`<div class="snippet"><pre id="preview" class="prose">${safe(values.join("\n\n"))}</pre></div><div class="push">${tip("复制后",mode==="chat"?"核对正文和接收目标。":"替换尖括号里的内容。先核对只读应用和版本，再将问题交给 Codex。")}</div>`,button("复制交接","preview","copy","primary"))}

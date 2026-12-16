@@ -1,4 +1,4 @@
 interface:
   display_name: "Chat Handoff"
-  short_description: "用内置接口查阅与核对 ChatGPT，网页按需补足档位、附件和应用操作"
-  default_prompt: "用 $chat-collaboration 按授权查阅或请 ChatGPT 复核，优先用内置接口。只读时不发送，送验前先验证本机证据。"
+  short_description: "按授权请 ChatGPT 独立讨论、评审和验收，按场景选档并核对原证"
+  default_prompt: "用 $chat-collaboration 核实本轮授权或项目预授权和会话模式，优先用内置接口。只读时不发送。请 ChatGPT 独立找反例，本机验证通过后按同版证据送验。"

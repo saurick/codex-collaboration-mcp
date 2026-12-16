@@ -29,6 +29,17 @@ test("marketplace, portable plugin, npm package and both discoverable workflows 
   }
 });
 
+test("portable collaboration distinguishes permission, target, delivery and independent evidence", () => {
+  const policy = read("plugin/skills/chat-collaboration/SKILL.md");
+  assert.match(policy, /预授权不跨项目继承/u);
+  assert.match(policy, /仅限普通 Chat.*输入.*同一会话 ID.*isWork=false.*初始化消息也不发/u);
+  assert.match(policy, /合并入口.*isWork=true.*本轮工具返回/u);
+  assert.match(policy, /Shift\+Enter.*消息数.*意外送出立即停输/u);
+  assert.match(policy, /read_diff.*本地同版差异/u);
+  assert.match(policy, /证据不足先补证.*不通过.*复测.*原标准复验/u);
+  assert.doesNotMatch(policy, /plush-toy-erp|g-p-[0-9a-f]{20,}/u);
+});
+
 test("all relative Markdown links, explicit anchors and JSON examples resolve in the distribution", () => {
   const files = ["README.md", ...["docs", "plugin/skills"].flatMap((dir) =>
     readdirSync(path.join(root, dir), { recursive: true }).filter((f) => f.endsWith(".md")).map((f) => path.join(dir, f)))];

@@ -17,6 +17,8 @@
 
 > 文件只读，按授权路径生成快照。凭据、日志和测试计划留在本机。
 
+按[协作规则](plugin/skills/chat-collaboration/SKILL.md)，ChatGPT 独立比较方案、找反例并核对验收证据，Codex 负责实施和复验。每次发送先核本轮授权或用户明确给予的项目预授权。安装插件不会授权外发。仅限普通 Chat 时，发送前必须确认同一会话 `isWork=false`。
+
 <details>
 <summary>插件与源码</summary>
 

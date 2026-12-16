@@ -75,7 +75,7 @@ async function checkArtwork() {
 async function checkChannels(page, width) {
   const cases = {
     read: { history:"api", cut:"api", image:"web", page:"api" },
-    send: { first:"web", upload:"web", text:"api", model:"web", blocked:"stop" },
+    send: { first:"web", upload:"web", text:"api", model:"web", strict:"stop", blocked:"stop" },
     wait: { pending:"api", lost:"stop", done:"api" },
     rename: { title:"api", keep:"stop" },
   };
@@ -95,6 +95,10 @@ async function checkChannels(page, width) {
       if (id==="cut") assert.match(text,/maxOutputCharsPerItem/u);
       if (id==="pending") assert.match(text,/read_thread/u);
       if (id==="lost") assert.match(text,/不.*重发/u);
+      if (id==="strict") {
+        assert.match(text,/isWork=false/u);
+        assert.match(text,/不发初始化消息/u);
+      }
       if (id==="text") assert.match(text,/send_message_to_thread/u);
       if (id==="history") assert.match(text,/不发消息/u);
       assert.ok((await page.locator("#preview").textContent()).startsWith("sample-git"));

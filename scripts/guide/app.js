@@ -35,7 +35,7 @@ const scene = {
   },
   chat:{
     source:"本轮文字", count:0, title:"讨论一个问题", area:"只发本轮获准文字。无需项目、文件、密钥或隧道。",
-    flow:[["edit","提出问题","原话和期望结果","collaborate"],["shield","核实目标","普通 Chat · 指定模型","check"],["send","正式提问","只送获准文字","collaborate"],["check","核对答复","读回本轮依据","review"]],
+    flow:[["edit","提出问题","原话和期望结果","collaborate"],["shield","核实目标","会话模式 · 指定模型","check"],["send","正式提问","只送获准文字","collaborate"],["check","核对答复","读回本轮依据","review"]],
     steps:[["核对目标","账号、聊天模式和指定模型"],["整理问题","首问带上任务，避免试探消息"],["读回原话","核对送达内容及本轮实际答复"]],
     verify:"已核实目标与送达内容。没有采集本机文件，没有启动文件工具。\n\n网页 Chat 返回实际答复。关键结论有获准文字作为依据。",
   },
@@ -107,7 +107,7 @@ function install() {
     code("先查 main 的完整提交号","source")+code("替换 sha，再执行安装","plugin")+
     tip("核对","installed 和 enabled 均为 true。保留 installedPath，文件接入需要它。","t-green"),true);
   if (mode==="chat") return panel("download","安装协作插件",plugin,badge("纯对话"))+
-    tip("接下来","核实普通聊天和发送范围，只使用 $chat-collaboration。无需准备 CLI 或隧道。")+action("collaborate","填写正式问题");
+    tip("接下来","核实会话模式和发送范围，只使用 $chat-collaboration。无需准备 CLI 或隧道。")+action("collaborate","填写正式问题");
   const requirements="macOS / Linux · Node.js 22+ · npm · rg · Gitleaks (dir) · lockf / flock"+(mode==="git"?" · Git (check-attr --source) · diff":"");
   return flow("接入顺序",[["download","插件","核对完整提交号"],["terminal","本机工具","安装同版 CLI"],["stack","只读快照","先试读再共享"],["link","连接 Chat","在原会话查证"]],action("check","连接检查"))+
     panel("download","在自己的电脑上接入",tip("环境",requirements)+
@@ -134,7 +134,7 @@ function install() {
 }
 
 const checks = {
-  person:["shield","目标身份","账号、工作区、普通聊天、指定模型和项目归属均已核实"],
+  person:["shield","目标身份","账号、工作区、会话模式、指定模型和项目归属均已核实"],
   question:["edit","授权文字","只有本轮需要的原话、背景和验收要求"],
   source:["folder","可读路径","来源、允许路径和排除清单符合本轮授权"],
   local:["terminal","本机试读","ready=true，sourceRead=true，快照 ID 一致"],
@@ -173,17 +173,18 @@ function check() {
 // 各分支只演示操作选择。结果区不调用会话或文件工具。
 const scenarios = {
   read: ["读会话", {
-    history: ["查历史", "api", "定位普通 Chat", "账号 · 项目或无项目 · 会话 ID", "读取指定轮次", "list_threads → read_thread", "只读结束", "不创建、不发消息、不改名"],
+    history: ["查历史", "api", "定位授权会话", "账号 · 项目或无项目 · 会话 ID", "读取指定轮次", "list_threads → read_thread", "只读结束", "不创建、不发消息、不改名"],
     cut: ["单条被截断", "api", "发现截断", "truncated = true", "提高读取上限", "maxOutputCharsPerItem", "复核同一条", "核对 ID 与前缀，仍缺时查原文"],
     image: ["缺图或附件", "web", "正文缺关键依据", "仅有文字或摘要", "打开原件", "原会话的官方附件或图表", "对照内容", "核对实际画面、文件和摘要"],
     page: ["查更早的消息", "api", "还有未读页", "检查轮次和轮内游标", "按原条件续读", "nextCursor · nextItemCursor", "按消息 ID 去重", "核对角色和先后顺序"],
   }],
   send: ["发消息", {
-    first: ["新建聊天", "web", "核实发送授权", "普通 Chat · 无用户草稿", "核对网页设置", "确认账号、目标、模型与档位", "首问带上任务", "保存链接，用接口核对送达"],
+    first: ["新建聊天", "web", "核实发送授权", "模式已核 · 无用户草稿", "核对网页设置", "确认账号、目标、模型与档位", "首问带上任务", "保存链接，用接口核对送达"],
     upload: ["附件或应用", "web", "核对授权材料", "限定应用和允许共享的范围", "读回网页草稿", "核实文件、应用标签和正文", "只发一次", "检查送达与附件是否完整"],
     text: ["纯文字续问", "api", "已有授权会话", "无草稿 · 模型和档位有保证", "发送核好的全文", "send_message_to_thread", "核对新增消息", "读取原会话和本轮正文"],
     model: ["档位无法保证", "web", "接口缺少设置", "不能推定继承网页档位", "在原页确认", "读回指定模型、档位和草稿", "原页发送一次", "仍无法核实就停发"],
-    blocked: ["目标存疑", "stop", "身份或权限不符", "同名、工作模式或已有草稿", "保留材料", "不上传、不试发、不覆盖", "核实后再决定", "只读授权不包含发送"],
+    strict: ["仅限普通 Chat", "stop", "发送前核验", "未取得同一 ID 的 isWork=false 回执", "暂停输入和上传", "不发初始化消息，不借旧会话", "等待目标可核验", "发送后再核对同一 ID 和模式"],
+    blocked: ["目标存疑", "stop", "身份或权限不符", "重名、模式不符或已有草稿", "保留材料", "不上传、不试发、不覆盖", "核实后再决定", "只读授权不包含发送"],
   }],
   wait: ["等答复", {
     pending: ["只有提问", "api", "状态显示完成", "completed，但只有用户消息", "间隔查原会话", "read_thread", "继续等答复", "对齐本轮提问和实际助手正文"],
@@ -219,7 +220,7 @@ function collaborate() {
   const capabilities=panel("terminal","当前会话接口能力",
     facts([
       ["内置会话接口","查找、读回和按授权命名会话。核实目标、模型和推理档位并确认没有用户草稿后，可用接口续发纯文字。"],
-      ["通过官方网页发送","新建普通 Chat 并首发。需要上传附件、选择应用，或接口无法保证指定模型和推理档位时，从网页核对并发送。"],
+      ["通过官方网页发送","核实授权和模式后在新会话首发。需要上传附件、选择应用，或接口无法保证指定模型和推理档位时，从网页核对并发送。"],
       ["按需回网页补查","接口未读齐时，回原会话查阅完整正文、原图、附件或可交互产物。"],
     ])+
     `<p>会话操作取决于当前 Codex 宿主提供的接口。本项目的 MCP 按授权提供只读文件和 Git 证据。</p>`);
@@ -230,10 +231,11 @@ function collaborate() {
     </div>`+
     panel("help","交接边界",
       facts([["留在本机","凭据、未授权文件、完整私有快照、日志与执行计划"],["随问题发出",mode==="chat"?"用户原话和问题":"原话、授权范围、版本、验收标准及必要附件"],["按需查证",mode==="chat"?"仅本轮获准文字。无文件工具。":"只读应用按快照 ID 获取允许范围内的证据。"]])+
-      fold("如何查齐会话？",facts([["定位","list_projects 核对归属。list_threads 使用 source=chatgpt、mode=history，有项目时限定 projectId。"],["分页","read_thread 按 threadId 读回。用 page.nextCursor 续轮次，用 nextItemCursor 续轮内项目。"],["等待","仅明确支持普通 Chat 时用事件等待。wait_threads 报目标错误就间隔读原会话。"],["改名","set_thread_title 指定 source=chatgpt 和会话 ID，仅按授权处理自建 Chat。"]]))+
+      fold("什么时候请 ChatGPT 参与？",facts([["授权","每次核实本轮授权或项目预授权的接收方、任务、材料、期限与撤回情况。仅本地或只查阅时不发。"],["分工","定案前给事实与约束，请 ChatGPT 比较方案、找反例。Codex 负责实现、复现和验证，本地通过后再送验。"],["模式","未限定模式时可用已核实的官方合并入口。即使读回 isWork=true，仍按工具回执判断能否取证。仅限普通 Chat 时，输入前必须核实同一 ID 的 isWork=false。"],["档位","网页默认最新可用 Astra。常规讨论用 Medium，复杂设计或跨模块验收用 High，重大取舍用 XHigh。指定优先，Pro 须明确指定。核实不了就停发。"]]))+
+      fold("如何查齐会话？",facts([["定位","list_projects 核对归属。list_threads 使用 source=chatgpt、mode=history，有项目时限定 projectId。"],["分页","read_thread 按 threadId 读回。用 page.nextCursor 续轮次，用 nextItemCursor 续轮内项目。"],["等待","仅明确支持该类会话 时用事件等待。wait_threads 报目标错误就间隔读原会话。"],["改名","set_thread_title 指定 source=chatgpt 和会话 ID，仅按授权处理自建 Chat。"]]))+
 
       fold("哪些情况需要先建联？","<p>只有明确要求先有标题或链接、而界面必须首发才能取得时，才用无材料的最短初始化消息。目标未核实或已有草稿时保留材料，不能发消息试探。</p>")+
-      fold("怎么确认没有重发？","<p>多行用整段插入或 Shift+Enter。读回问题首尾、标签和附件后发送一次。连接恢复时先回到原会话查看最后送达位置，只补缺项。</p>")+
+      fold("怎么确认没有重发？","<p>多行用已验证的整段粘贴或 Shift+Enter 逐段输入，逐段核对全文与消息数。确认标签和附件后只发一次，按同一 ID 复核模式和完整送达。连接恢复时先回到原会话查看最后送达位置，只补缺项。</p>")+
       fold("要核实界面和文件怎么办？","<p>发送获准的关键状态或原像素局部。完整原图可用 ZIP，逐张核对文件名、像素、SHA-256 和未在问题中写出的画面细节。原稿按实际字节复核。</p>"));
 }
 
@@ -289,6 +291,7 @@ function review() {
     panel("stack","怎样判定覆盖完整",coverageExample()+
       fold("如何提交缺项和证据路径？",`<p>用 review_change_index 先取概览，按同一 snapshotId 读齐第 1 页到 pageCount。用 read_review_evidence 按需批读。向 verify_change_coverage 传 pages 和 summaries。每页给出 page、receipt，每组给出 directory、summary 和组内 evidencePaths，包含所有 entryCandidate。</p>`)+
       `<p>仅适用于工作区。实际结果需核对 coverageScope=change_index、complete=true，以及 indexedCoverage 与 totals 的四项计数。</p>`) : "")+
+    panel("check","独立验收结论",facts([["通过","原标准逐项满足，ChatGPT 明确通过，Codex 核实同版原证。"],["不通过","给出可复现反例。按授权修复并局部复测，回原会话按原标准复验。"],["证据不足","列出缺失的原证，补证再判。消息送达、索引齐全或本地测试通过均不能单独证明验收通过。"]]))+
     checklist(mode==="chat"?["sent","outcome","revisit"]:["sent","original","outcome",...(git?["behavior"]:[]),"revisit"],"验收前 · 手动核对")+
     (mode==="chat"?"":panel("check","本机测试回执",
       switches("回执状态",Object.fromEntries(Object.keys(receipts).map(k=>[k,k])),"result",result)+
@@ -375,7 +378,7 @@ function embed() {
       fold("模块索引",facts(Object.entries(modules).map(([key,label])=>["<code>"+key+"</code>",label]))),action("install","安装向导"));
 }
 const issues=[
-  ["目标或同名应用无法确认","先核实账号、工作区、普通聊天模式、项目归属和应用。遇到重名或现有草稿就保留材料，不用试探消息确认身份。","check"],
+  ["目标或同名应用无法确认","先核实账号、工作区、会话模式、项目归属和应用。遇到重名或现有草稿就保留材料，不用试探消息确认身份。","check"],
   ["发送中断，是否需要重发？","回原链接核实最后送达的消息及附件。已送达的不再发送，只有确认遗失的内容才补发。","collaborate"],
   ["怎样减少重复背景和 token？","只保留本轮原话、版本、范围、关键数字和验收标准。同一版本且已核实的证据直接引用。","review"],
   ["doctor 显示缺少工具","检查 PATH、文件锁、rg 和 Gitleaks。Git 模式还需要 diff 和支持 check-attr --source 的 Git。不要跳过扫描。","install"],

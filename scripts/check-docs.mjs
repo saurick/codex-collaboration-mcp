@@ -50,15 +50,17 @@ async function checkArtwork() {
   for (const file of figures) {
     await page.goto(pathToFileURL(path.join(docs,file)).href);
     assert.equal(await page.locator("parsererror").count(),0,file);
-    const labels=await page.evaluate(()=>[...document.querySelectorAll("svg text")].map(el=>{
-      const {x,y,width,height}=el.getBBox();
-      return {x,y,width,height};
-    }));
-    assert.ok(labels.length>=6,file);
-    const {width,height} = await page.evaluate(()=>{
-      const box = document.querySelector("svg").viewBox.baseVal;
-      return {width:box.width,height:box.height};
+    // 比较同一视口中的实际位置，包含父级分组的平移和 SVG 缩放。
+    const {labels,width,height} = await page.evaluate(()=>{
+      const svg = document.querySelector("svg");
+      const box = svg.getBoundingClientRect();
+      const labels = [...svg.querySelectorAll("text")].map(el=>{
+        const {x,y,width,height} = el.getBoundingClientRect();
+        return {x:x-box.x,y:y-box.y,width,height};
+      });
+      return {labels,width:box.width,height:box.height};
     });
+    assert.ok(labels.length>=6,file);
     for (const [i,label] of labels.entries()) {
       assert.ok(label.x>=0 && label.y>=0 && label.x+label.width<=width && label.y+label.height<=height && label.height>0,file);
       for (const prior of labels.slice(0,i)) {

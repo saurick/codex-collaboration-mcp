@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { mobile, overview } from "./guide/diagrams.mjs";
+import { mobile, overview, review, reviewMobile } from "./guide/diagrams.mjs";
 import { snippets } from "./guide/snippets.mjs";
 import { icons } from "./guide/icons.mjs";
 
@@ -34,6 +34,8 @@ const files = new Map([
   ["docs/guide.html", html],
   ["docs/overview.svg", overview],
   ["docs/overview-mobile.svg", mobile],
+  ["docs/review.svg", review],
+  ["docs/review-mobile.svg", reviewMobile],
 ]);
 for (const [file, source] of files) {
   if (process.argv.includes("--check")) {

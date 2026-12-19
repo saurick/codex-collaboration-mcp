@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="272" viewBox="0 0 900 272" role="img" aria-labelledby="title desc">
+<title id="title">示例：保存失败后，输入还在吗？</title>
+<desc id="desc">示意代码在 finally 中重置表单。请求失败也会清空输入，违背保留输入供重试的要求。</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="0.6"><stop stop-color="#122640"/><stop offset="1" stop-color="#0d1727"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="900" height="272" rx="18" fill="url(#bg)" stroke="none"/>
+<g font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<g transform="translate(22 22)"><path d="M5 3h9l5 5v13H5zM14 3v5h5M9 12h6m-6 4h4" fill="none" stroke="#93caff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><text x="56" y="42" font-size="22" fill="#93caff" font-weight="640">src/save.js</text><text x="252" y="42" font-size="20" fill="#c1d1e6" font-weight="500">未暂存 · 示例</text><path d="M20 62H412M434 24V248" fill="none" stroke="#354b65" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><g font-family="ui-monospace, Menlo, Consolas, monospace"><text x="26" y="102" font-size="19" fill="#99afc9" font-weight="500">39</text><text x="84" y="102" font-size="22" fill="#f5f9ff" font-weight="500">try {</text>
+<text x="26" y="137" font-size="19" fill="#99afc9" font-weight="500">40</text><text x="110" y="137" font-size="22" fill="#f5f9ff" font-weight="500">await save()</text>
+<text x="26" y="172" font-size="19" fill="#99afc9" font-weight="500">41</text><text x="84" y="172" font-size="22" fill="#f5f9ff" font-weight="500">} finally {</text>
+<rect x="12" y="182" width="408" height="35" rx="5" fill="#4b342c" stroke="none"/><text x="26" y="207" font-size="19" fill="#ffd196" font-weight="500">42</text><text x="110" y="207" font-size="22" fill="#ffd196" font-weight="500">form.reset()</text>
+<text x="26" y="242" font-size="19" fill="#99afc9" font-weight="500">43</text><text x="84" y="242" font-size="22" fill="#f5f9ff" font-weight="500">}</text></g>
+    <g transform="translate(479 0)">
+      <text x="0" y="51" font-size="24" fill="#f5f9ff" font-weight="650">当保存请求失败时</text>
+      <rect x="-5" y="82" width="400" height="72" rx="12" fill="#412f2c" stroke="none"/><g transform="translate(5 106)"><path d="M5 5l14 14M5 19 19 5" fill="none" stroke="#ffd196" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><text x="38" y="125" font-size="20" fill="#ffd196" font-weight="650">当前行为</text><text x="179" y="125" font-size="21" fill="#f5f9ff" font-weight="500">输入被清空</text>
+<rect x="-5" y="167" width="400" height="72" rx="12" fill="#123c3b" stroke="none"/><g transform="translate(5 191)"><path d="m4 12 5 5L20 6" fill="none" stroke="#6ce6c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><text x="38" y="210" font-size="20" fill="#6ce6c4" font-weight="650">预期行为</text><text x="179" y="210" font-size="21" fill="#f5f9ff" font-weight="500">保留输入，可重试</text>
+    </g>
+</g></svg>

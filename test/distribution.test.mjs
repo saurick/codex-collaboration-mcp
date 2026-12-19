@@ -59,8 +59,8 @@ test("all relative Markdown links, explicit anchors and JSON examples resolve in
 test("README owns the guide, including responsive illustrations and setup links", () => {
   execFileSync(process.execPath, ["scripts/build-guide.mjs", "--check"], { cwd: root });
   const readme = read("README.md");
-  const figures = ["overview", "review"].flatMap(name => [name + "-mobile.svg", name + ".svg"]);
-  assert.deepEqual(readdirSync(path.join(root, "docs")).sort(), [".nojekyll", "guide.html", "index.html", ...figures]);
+  const figures = ["overview", "review", "flow"].flatMap(name => [name + "-mobile.svg", name + ".svg"]);
+  assert.deepEqual(readdirSync(path.join(root, "docs")).sort(), [".nojekyll", "guide.html", "index.html", ...figures].sort());
   for (const image of figures) assert.ok(readme.includes(`"docs/${image}"`), image);
   const setup = read("plugin/skills/collaboration-setup/SKILL.md");
   assert.doesNotMatch(readme + setup, /saurick\.github\.io|docs\/guide\.html/u);

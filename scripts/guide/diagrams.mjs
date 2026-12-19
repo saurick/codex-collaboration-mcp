@@ -89,7 +89,59 @@ function example(narrow) {
     </g>`);
 }
 
+// 原文和工作区差异来自快照，历史查询由本机 Git 按快照基线另行读取。
+function architecture(narrow) {
+  const size = narrow ? 16 : 20;
+  const sources = [
+    ["普通目录", "或 Git 仓库", "Git 提交历史", ink],
+    ["文件快照", "扫描后封存", "原文与差异", blue],
+  ].map(([title, note, data, color], index) => {
+    const x = narrow ? 82 + index * 172 : 118;
+    const y = narrow ? 85 : 110 + index * 126;
+    return [
+      box(x - (narrow ? 62 : 84), y - (narrow ? 33 : 41), narrow ? 124 : 168, narrow ? 66 : 82, "#203651"),
+      label(x, y - 7, title, size + 1, color, 650),
+      label(x, y + (narrow ? 19 : 24), note, size, muted),
+      narrow ? line(`M${x - 51} 122v52m-6-6 6 6 6-6`, blue)
+        : line(`M210 ${y + 13}h124m-7-7 7 7-7 7`, blue),
+      label(narrow ? x + 12 : 272, narrow ? 155 : y - 5, data, size, muted),
+    ].join("\n");
+  }).join("\n");
+
+  const local = narrow
+    ? box(8, 8, 320, 242, "#14263d", edge, 16) +
+      label(40, 39, "本机", 18, blue, 700) + label(229, 39, "只采集获准路径", size, muted) +
+      line("M151 85h34m-6-6 6 6-6 6", blue) +
+      box(20, 180, 296, 60, "#292940", "#655785") + glyph("lock", 44, 198, violet) +
+      label(184, 217, "只读 MCP · 核对快照 ID", 17, violet, 700)
+    : box(18, 18, 509, 277, "#14263d", edge, 16) +
+      label(60, 53, "本机", 22, blue, 700) + label(416, 53, "只采集获准路径", size, muted) +
+      line("M118 157v32m-6-6 6 6 6-6", blue) +
+      box(342, 69, 169, 208, "#292940", "#655785") + glyph("lock", 414, 111, violet) +
+      label(426, 175, "只读 MCP 服务", 21, violet, 700) + label(426, 210, "核对快照 ID", size, muted);
+
+  const connection = narrow
+    ? line("M112 334V260m-6 6 6-6 6 6", mint) +
+      line("M224 260v74m-6-6 6 6 6-6", blue) +
+      label(60, 304, "发起查询", size, mint) + label(276, 304, "返回结果", size, blue) +
+      label(168, 304, "专用隧道", size, ink, 650) +
+      box(20, 342, 296, 74, "#123c3b") +
+      label(168, 372, "ChatGPT", 22, mint, 700) + label(168, 400, "引用原文与行号", size)
+    : line("M700 123H519m7-7-7 7 7 7", mint) +
+      line("M519 249H700m-7-7 7 7-7 7", blue) +
+      label(615, 106, "发起查询", size, mint) + label(615, 232, "返回结果", size, blue) +
+      label(615, 175, "专用隧道", 22, ink, 650) +
+      box(708, 69, 174, 208, "#123c3b") + glyph("search", 783, 111, mint) +
+      label(795, 175, "ChatGPT", 26, mint, 700) + label(795, 210, "引用原文与行号", size);
+
+  return figure(narrow ? 336 : 900, narrow ? 428 : 313, "ChatGPT 如何查阅本机文件",
+    "本机按授权路径生成快照。只读 MCP 从快照读文件，另按基线查询 Git 历史。ChatGPT 经专用隧道发起查询并接收结果。",
+    `<g text-anchor="middle">\n${local}\n${sources}\n${connection}\n</g>`);
+}
+
 export const overview = workflow(false);
 export const mobile = workflow(true);
 export const review = example(false);
 export const reviewMobile = example(true);
+export const flow = architecture(false);
+export const flowMobile = architecture(true);

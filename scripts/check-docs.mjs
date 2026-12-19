@@ -43,13 +43,14 @@ async function checkBookmarks() {
 }
 
 async function checkPictures(page, width) {
-  assert.equal(pictures.length, 2);
+  const expected = ["overview", "review", "flow"];
+  assert.equal(pictures.length, expected.length);
   await page.goto(pathToFileURL(path.join(temp, "pictures.html")).href);
   const sources = await page.locator("img").evaluateAll(images => images.map(image => ({
     file:image.currentSrc.split("/").pop(),
     loaded:image.naturalWidth > 0 && image.width <= innerWidth && Boolean(image.alt),
   })));
-  assert.deepEqual(sources, ["overview", "review"].map(name => ({
+  assert.deepEqual(sources, expected.map(name => ({
     file:name + (width <= 640 ? "-mobile.svg" : ".svg"), loaded:true,
   })));
   if (output) await page.screenshot({path:path.join(output,"readme-"+width+".png")});

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="428" viewBox="0 0 336 428" role="img" aria-labelledby="title desc">
+<title id="title">ChatGPT 如何查阅本机文件</title>
+<desc id="desc">本机按授权路径生成快照。只读 MCP 从快照读文件，另按基线查询 Git 历史。ChatGPT 经专用隧道发起查询并接收结果。</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="0.6"><stop stop-color="#122640"/><stop offset="1" stop-color="#0d1727"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="336" height="428" rx="18" fill="url(#bg)" stroke="none"/>
+<g font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+<g text-anchor="middle">
+<rect x="8" y="8" width="320" height="242" rx="16" fill="#14263d" stroke="#354b65"/><text x="40" y="39" font-size="18" fill="#93caff" font-weight="700">本机</text><text x="229" y="39" font-size="16" fill="#c1d1e6" font-weight="500">只采集获准路径</text><path d="M151 85h34m-6-6 6 6-6 6" fill="none" stroke="#93caff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="180" width="296" height="60" rx="12" fill="#292940" stroke="#655785"/><g transform="translate(44 198)"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2" fill="none" stroke="#d0b6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><text x="184" y="217" font-size="17" fill="#d0b6ff" font-weight="700">只读 MCP · 核对快照 ID</text>
+<rect x="20" y="52" width="124" height="66" rx="12" fill="#203651" stroke="none"/>
+<text x="82" y="78" font-size="17" fill="#f5f9ff" font-weight="650">普通目录</text>
+<text x="82" y="104" font-size="16" fill="#c1d1e6" font-weight="500">或 Git 仓库</text>
+<path d="M31 122v52m-6-6 6 6 6-6" fill="none" stroke="#93caff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="94" y="155" font-size="16" fill="#c1d1e6" font-weight="500">Git 提交历史</text>
+<rect x="192" y="52" width="124" height="66" rx="12" fill="#203651" stroke="none"/>
+<text x="254" y="78" font-size="17" fill="#93caff" font-weight="650">文件快照</text>
+<text x="254" y="104" font-size="16" fill="#c1d1e6" font-weight="500">扫描后封存</text>
+<path d="M203 122v52m-6-6 6 6 6-6" fill="none" stroke="#93caff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="266" y="155" font-size="16" fill="#c1d1e6" font-weight="500">原文与差异</text>
+<path d="M112 334V260m-6 6 6-6 6 6" fill="none" stroke="#6ce6c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M224 260v74m-6-6 6 6 6-6" fill="none" stroke="#93caff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="60" y="304" font-size="16" fill="#6ce6c4" font-weight="500">发起查询</text><text x="276" y="304" font-size="16" fill="#93caff" font-weight="500">返回结果</text><text x="168" y="304" font-size="16" fill="#f5f9ff" font-weight="650">专用隧道</text><rect x="20" y="342" width="296" height="74" rx="12" fill="#123c3b" stroke="none"/><text x="168" y="372" font-size="22" fill="#6ce6c4" font-weight="700">ChatGPT</text><text x="168" y="400" font-size="16" fill="#f5f9ff" font-weight="500">引用原文与行号</text>
+</g>
+</g></svg>

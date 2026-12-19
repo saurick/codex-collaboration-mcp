@@ -119,7 +119,16 @@ codex plugin list --marketplace collaboration-tools --json
 
 插件提供两项 Skill。[协作](plugin/skills/chat-collaboration/SKILL.md)负责会话、发送和读回，[接入](plugin/skills/collaboration-setup/SKILL.md)负责配置与试读。MCP 只提供查询工具，无法代发消息或改写源文件。
 
-在目标目录打开 Codex，选择一段请求并替换示例路径。**先在本机试读，确认范围后再连接。**
+<p align="center">
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/flow-mobile.svg">
+  <img src="docs/flow.svg" alt="本机按授权路径生成快照。只读 MCP 从快照读取文件和差异，另按快照基线查询获准的 Git 历史。ChatGPT 经专用隧道发起查询并接收结果。">
+</picture>
+</p>
+
+普通目录只查快照中的文件。Git 仓库还可查工作区差异，以及从快照基线可追溯的获准提交。
+
+在目标目录打开 Codex，替换示例路径。**先在本机试读，确认范围后再连接。**
 
 <a id="folder"></a>
 
@@ -135,7 +144,7 @@ codex plugin list --marketplace collaboration-tools --json
 
 连接后可以请 ChatGPT 对照两份说明，引用文件名、行号和原文，标出没写清楚的规则。
 
-**Git 仓库**　工作区可能包含未跟踪文件和历史。如果仅获准共享已提交内容，请用隔离的干净副本和专用服务。
+**Git 仓库**　工作区快照可能包含未跟踪文件。如果仅获准共享已提交内容，请用隔离的干净副本和专用服务。
 
 ```text
 用 $collaboration-setup

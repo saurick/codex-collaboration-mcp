@@ -56,46 +56,38 @@ test("all relative Markdown links, explicit anchors and JSON examples resolve in
   }
 });
 
-test("Pages serves the offline guide without parallel manuals or broken local links", () => {
+test("README owns the guide, including responsive illustrations and setup links", () => {
+  execFileSync(process.execPath, ["scripts/build-guide.mjs", "--check"], { cwd: root });
+  const readme = read("README.md");
   const figures = ["overview", "review"].flatMap(name => [name + "-mobile.svg", name + ".svg"]);
-  assert.deepEqual(readdirSync(path.join(root,"docs")).sort(), [".nojekyll","guide.html","index.html", ...figures]);
-  const landing = read("docs/index.html");
-  assert.match(landing,/guide\.html.+location\.hash/u);
-  for (const image of figures) {
-    assert.ok(read("README.md").includes(`"docs/${image}"`), image);
-  }
-  for (const file of ["README.md","docs/guide.html","docs/index.html","plugin/skills/collaboration-setup/SKILL.md"]) {
-    assert.doesNotMatch(read(file), /docs\/[\w-]+\.md\b/u, file);
+  assert.deepEqual(readdirSync(path.join(root, "docs")).sort(), [".nojekyll", "guide.html", "index.html", ...figures]);
+  for (const image of figures) assert.ok(readme.includes(`"docs/${image}"`), image);
+  const setup = read("plugin/skills/collaboration-setup/SKILL.md");
+  assert.doesNotMatch(readme + setup, /saurick\.github\.io|docs\/guide\.html/u);
+  for (const [, anchor] of setup.matchAll(/github\.com\/saurick\/codex-collaboration-mcp#([\w-]+)/gu)) {
+    assert.ok(readme.includes(`id="${anchor}"`), anchor);
   }
 });
 
-test("the single-file guide and README illustrations match their sources", () => {
-  execFileSync(process.execPath, ["scripts/build-guide.mjs", "--check"], { cwd: root });
-  const guide = read("docs/guide.html");
-  const data = JSON.parse(guide.match(/<script type="application\/json" id="content">(.+?)<\/script>/u)[1]);
-  for (const mode of ["chat", "folder", "git"]) {
-    const sections = data.snippets["brief-" + mode].split("\n\n");
-    assert.equal(sections.length, 3, "Each brief needs a question, scope and criteria.");
-    assert.ok(sections.every(section => section.trim()));
-  }
-  const pkg = JSON.parse(read("package.json"));
-  assert.deepEqual(Object.keys(data.modules), Object.keys(pkg.exports).map(k=>k==="."?pkg.name:k.slice(1)));
-  const pins = data.snippets;
+test("README examples parse and both file modes verify the right snapshot", () => {
   const readme = read("README.md");
-  for (const key of ["source", "plugin"]) {
-    assert.ok(readme.includes("\n" + pins[key] + "\n"), "README installation differs from guide: " + key);
+  const blocks = lang => [...readme.matchAll(/```(\w+)\n([\s\S]*?)\n```/gu)]
+    .filter(match => match[1] === lang).map(match => match[2]);
+  const scripts = blocks("sh");
+  for (const input of scripts) execFileSync("sh", ["-n"], {input});
+  const examples = blocks("js");
+  assert.equal(examples.length, 2);
+  for (const input of examples) execFileSync(process.execPath, ["--input-type=module", "--check"], {input});
+  const examplesJSON = blocks("json").map(input => JSON.parse(input));
+  assert.ok(examplesJSON.some(value => value.checks?.[0].kind === "node"));
+  assert.ok(examplesJSON.some(value => value.projectId === 123));
+  for (const verb of ["run", "check"]) assert.ok(scripts.includes(`"$cli" tunnel "$cfg" ${verb}`));
+  const probes = scripts.filter(script => script.includes('probe "$cfg" "$snapshot_id"'));
+  assert.equal(probes.length, 2);
+  for (const probe of probes) {
+    assert.ok(probe.includes("r.ready !== true") && probe.includes("r.sourceRead !== true"));
   }
-  assert.equal(JSON.parse(pins.plan).checks[0].kind, "node");
-  assert.equal(JSON.parse(pins.gitlab).projectId, 123);
-  for (const key of ["plugin","source","pin","archive","probe-folder","probe-git","receipt"]) {
-    execFileSync("sh", ["-n"], {input:pins[key]});
-  }
-  for (const key of ["server","extension"]) {
-    execFileSync(process.execPath,["--input-type=module","--check"],{input:pins[key]});
-  }
-  assert.ok(pins["probe-git"].includes('probe "$cfg" "$snapshot_id" "$head"'));
-  assert.ok(pins["probe-folder"].includes('probe "$cfg" "$snapshot_id"'));
-  assert.ok(!pins["probe-folder"].includes('"$head"'));
-  assert.equal(pins["tunnel-run"], '"$cli" tunnel "$cfg" run');
-  assert.equal(pins["tunnel-check"], '"$cli" tunnel "$cfg" check');
+  assert.ok(probes.some(script => !script.includes('"$head"') && !script.includes("headMatches")));
+  assert.ok(probes.some(script => script.includes('probe "$cfg" "$snapshot_id" "$head"') &&
+    script.includes("r.headMatches !== true")));
 });

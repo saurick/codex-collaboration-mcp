@@ -56,7 +56,7 @@ fi
 
 ## 连接网页 / ChatGPT
 
-[安装图解](https://saurick.github.io/codex-collaboration-mcp/#install-git) · [连接检查](https://saurick.github.io/codex-collaboration-mcp/#check-git) · [OpenAI 隧道指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) · 离线版 `docs/guide.html`
+[接入文件](https://github.com/saurick/codex-collaboration-mcp#files) · [连接检查](https://github.com/saurick/codex-collaboration-mcp#check) · [OpenAI 隧道指南](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 
 核实获准的组织、工作区、客户端、应用与隧道。沿用宿主的凭据和切换机制。密钥只交本机受控入口，不进聊天、脚本参数或日志。
 
